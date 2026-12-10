@@ -120,7 +120,7 @@ The tool description puts this rule first. The progress messages repeat the step
 waits, and so does the hint of a capture where nothing stopped. When the user runs the code from a
 Fiori app or another HTTP call, the agent passes `runFrom: "http"`: no SM51 steps nor dialog, and the
 call answers at once with a `userMessage` telling the user to open the app (`runFrom: "sapgui"`, or
-none, keeps the steps). On a system without SAP GUI (BTP ABAP Environment, S/4HANA Cloud Public
+none, keeps the steps). On a system without SAP GUI (SAP BAIP, ABAP Environment, SAP Cloud ERP Public (SAP S/4HANA Cloud Public Edition)
 Edition: a service key or an Internet destination, or `ABAP_DEBUGGER_SAP_GUI=false`) none of this is
 said, and the call waits as usual.
 External breakpoints set in SAP GUI itself (ABAP Editor) exclude the capture's for the same user (SAP
@@ -390,7 +390,7 @@ abap_debug_session {action: "end"}
   call waits for the first stop or records stops and steps — some clients keep a long call alive on
   them.
 
-**Several application servers** (the BTP ABAP Environment and larger on-premise systems): the attach
+**Several application servers** (the SAP BAIP, ABAP Environment and larger on-premise systems): the attach
 must run on the server the program stopped on, whichever trigger ran it. The capture's debugger session
 names that server on each of its requests (`X-sap-adt-server-instance`), and SAP runs them there,
 forwarded over RFC from wherever the load balancer put the session — no server is searched for. One

@@ -351,7 +351,7 @@ export class AdtHttpClient {
     const client = this.config.client ? ` (sap-client=${this.config.client})` : '';
     if (response.status === 401) {
       throw new AdtApiError(
-        `Authentication failed (401)${client}. Check SAP_USER and SAP_PASSWORD, the cookies, or the BTP login.`,
+        `Authentication failed (401)${client}. Check SAP_USER and SAP_PASSWORD, the cookies, or the SAP BAIP login.`,
         401,
         path,
       );

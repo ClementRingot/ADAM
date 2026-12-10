@@ -43,7 +43,7 @@ const SM51_RULE =
 /** The rule put first in the description, where it is not missed: none on a system without SAP GUI. */
 export function triggerNoneRule(sapGui: boolean | undefined): string {
   if (sapGui === false) return '';
-  return sapGui ? `RULE: ${SM51_RULE}` : `RULE on an on-premise or private cloud system: ${SM51_RULE}`;
+  return sapGui ? `RULE: ${SM51_RULE}` : `RULE on an SAP ERP or SAP Cloud ERP Private system: ${SM51_RULE}`;
 }
 
 /**
@@ -53,10 +53,10 @@ export function triggerNoneRule(sapGui: boolean | undefined): string {
  */
 export function triggerNoneAdvice(sapGui: boolean | undefined): string {
   if (sapGui === false) {
-    return 'trigger "none": this system has no SAP GUI (BTP ABAP Environment or S/4HANA Cloud Public Edition) — never ask about it or mention SM51: the user runs the code from a Fiori app or another HTTP call while the capture waits. An answer running: true says so as userMessage: show it to the user.';
+    return 'trigger "none": this system has no SAP GUI (SAP BAIP, ABAP Environment or SAP Cloud ERP Public (SAP S/4HANA Cloud Public Edition)) — never ask about it or mention SM51: the user runs the code from a Fiori app or another HTTP call while the capture waits. An answer running: true says so as userMessage: show it to the user.';
   }
   if (sapGui) return `trigger "none": ${SM51_ADVICE}`;
-  return `trigger "none": on the BTP ABAP Environment or S/4HANA Cloud Public Edition, which have no SAP GUI, never ask about it or mention SM51. On an on-premise or private cloud system, ${SM51_ADVICE}`;
+  return `trigger "none": on the SAP BAIP, ABAP Environment or SAP Cloud ERP Public, which have no SAP GUI, never ask about it or mention SM51. On an SAP ERP or SAP Cloud ERP Private system, ${SM51_ADVICE}`;
 }
 
 const SESSION_DESCRIPTION = [

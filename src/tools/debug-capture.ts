@@ -559,7 +559,7 @@ function notHitHint(
   }
   if (triggerFailed) {
     return req.trigger === 'http'
-      ? 'The trigger request itself failed (trigger.error), so nothing ran to the breakpoint. Make that call work on its own first (the same path in a browser or REST client, as the same SAP user). A service published moments ago can answer 403 "blocked by UCON" for a few minutes (seen on the BTP ABAP Environment).'
+      ? 'The trigger request itself failed (trigger.error), so nothing ran to the breakpoint. Make that call work on its own first (the same path in a browser or REST client, as the same SAP user). A service published moments ago can answer 403 "blocked by UCON" for a few minutes (seen on the SAP BAIP, ABAP Environment).'
       : 'The trigger itself failed (trigger.error), so nothing ran to the breakpoint. Make the unit tests run on their own first (ADT: Run As → ABAP Unit Test).';
   }
   const race =

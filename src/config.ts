@@ -104,7 +104,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ConfigResult {
   if (!url) {
     if (!wantsBtp) {
       problems.push(
-        'SAP_URL is not set: the SAP system to debug, e.g. https://my-sap-host:44300 (or SAP_BTP_SERVICE_KEY_FILE for the BTP ABAP Environment).',
+        'SAP_URL is not set: the SAP system to debug, e.g. https://my-sap-host:44300 (or SAP_BTP_SERVICE_KEY_FILE for the SAP BAIP, ABAP Environment).',
       );
     }
   } else {

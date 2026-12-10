@@ -10,7 +10,7 @@ npm run typecheck && npm run lint && npm test
 ```
 
 See [docs/configuration.md](./docs/configuration.md) to run the server against a
-system, and [docs/btp-deployment.md](./docs/btp-deployment.md) for SAP BTP.
+system, and [docs/btp-deployment.md](./docs/btp-deployment.md) for SAP BAIP.
 
 ## Pull requests
 

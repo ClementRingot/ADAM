@@ -20,7 +20,7 @@ extension exports it; re-read when SAP rejects the session) or `SAP_COOKIE_STRIN
 (`MYSAPSSO2=…; SAP_SESSIONID_…=…`). On SAP_BASIS 7.50 and older, also set `SAP_USER` to the logon
 user: those releases cannot say whom the cookies belong to, and the debugger needs that user.
 
-**SAP BTP ABAP Environment.** Create a service key for the ABAP instance in the BTP cockpit, save it
+**SAP BAIP, ABAP Environment.** Create a service key for the ABAP instance in the SAP BAIP cockpit, save it
 as a file and set `SAP_BTP_SERVICE_KEY_FILE` (or `SAP_BTP_SERVICE_KEY` with the JSON inline) instead of
 URL and credentials. On the first call the server opens your browser for the SAP login — the flow
 Eclipse ADT uses — and then refreshes the token by itself.
@@ -31,7 +31,7 @@ surprise. A proxy that inspects TLS signs with its own certificate authority: gi
 certificate with `NODE_EXTRA_CA_CERTS=/path/to/corporate-ca.pem` in the client's `env` block (Node.js
 reads it at startup, so not from `--env-file`) rather than turning `SAP_INSECURE` on.
 
-**On SAP BTP Cloud Foundry**, the server reaches SAP through a destination instead — see the
+**On SAP BAIP Cloud Foundry**, the server reaches SAP through a destination instead — see the
 [deployment guide](btp-deployment.md).
 
 ## Settings
@@ -44,13 +44,13 @@ reads it at startup, so not from `--env-file`) rather than turning `SAP_INSECURE
 | `SAP_USER`, `SAP_PASSWORD` | Basic authentication |
 | `SAP_COOKIE_FILE` | Netscape cookie file, re-read when SAP rejects the session |
 | `SAP_COOKIE_STRING` | Inline cookies: `name=value; name2=value2` |
-| `SAP_BTP_SERVICE_KEY_FILE`, `SAP_BTP_SERVICE_KEY` | BTP ABAP Environment service key (file, or inline JSON); URL and client come from it |
+| `SAP_BTP_SERVICE_KEY_FILE`, `SAP_BTP_SERVICE_KEY` | SAP BAIP, ABAP Environment service key (file, or inline JSON); URL and client come from it |
 | `SAP_BTP_OAUTH_CALLBACK_PORT` | Port of the local login callback (default: a free port) |
-| `SAP_PROXY` | Corporate proxy for SAP and the BTP login, e.g. `http://proxy.example:8080`; HTTPS goes through it as a tunnel |
+| `SAP_PROXY` | Corporate proxy for SAP and the SAP BAIP login, e.g. `http://proxy.example:8080`; HTTPS goes through it as a tunnel |
 | `SAP_INSECURE` | `true` skips TLS certificate checks — test systems only |
 | `SAP_DISABLE_SAML` | `true` asks SAP not to redirect to SAML single sign-on |
 | `SAP_ABAP_RELEASE` | SAP_BASIS release (e.g. `758`): the ABAP grammar used to locate methods in classic code |
-| `ABAP_DEBUGGER_SAP_GUI` | `true`: users run code from SAP GUI (on-premise, private cloud), so with `trigger: "none"` the agent explains how to run it through SM51; `false`: no SAP GUI (BTP ABAP Environment, S/4HANA Cloud Public Edition), so it never mentions it. Default: `false` behind a BTP service key or an Internet destination, else `true` |
+| `ABAP_DEBUGGER_SAP_GUI` | `true`: users run code from SAP GUI (SAP ERP, SAP Cloud ERP Private), so with `trigger: "none"` the agent explains how to run it through SM51; `false`: no SAP GUI (SAP BAIP, ABAP Environment, SAP Cloud ERP Public (SAP S/4HANA Cloud Public Edition)), so it never mentions it. Default: `false` behind a SAP BAIP service key or an Internet destination, else `true` |
 | `ABAP_DEBUGGER_MAX_SECONDS` | Ceiling of a call's `maxSeconds` (10-3600, default 600) |
 | `ABAP_DEBUGGER_MAX_RESULT_KB` | Ceiling of a call's `maxResultKB` (5-1000, default 200) |
 | `ABAP_DEBUGGER_IDLE_SECONDS` | An interactive session is released after this long without a call (10-3600, default 120) |
@@ -77,7 +77,7 @@ While a capture or a session holds a program at a stop, SAP keeps a dialog work 
 (exclusive debugging). SAP limits how many at once with the profile parameter `rdisp/wpdbug_max_no`
 — by default half of the dialog work processes — and Eclipse users debugging the same system take
 from the same pool. Keep `ABAP_DEBUGGER_MAX_CAPTURES` plus `ABAP_DEBUGGER_MAX_SESSIONS` well below it,
-especially on a shared server on SAP BTP.
+especially on a shared server on SAP BAIP.
 
 SAP also ends a debugging session after `rdisp/max_debug_lazy_time` (600 seconds by default) without
 debugger activity, and terminates the request that was debugged — a batch job alone continues. Keep
@@ -87,12 +87,12 @@ before SAP aborts it.
 ### Over HTTP
 
 With `--http` (or `ABAP_DEBUGGER_TRANSPORT=http`) the server serves Streamable HTTP at `/mcp`, on SAP
-BTP Cloud Foundry or any host; these settings apply too. The [deployment guide](btp-deployment.md#settings)
-lists the values the MTA sets on BTP.
+SAP BAIP Cloud Foundry or any host; these settings apply too. The [deployment guide](btp-deployment.md#settings)
+lists the values the MTA sets on SAP BAIP.
 
 | Variable | Meaning |
 |---|---|
-| `SAP_BTP_DESTINATION` | BTP destination of the SAP system: `PrincipalPropagation` (on-premise, through the Cloud Connector) or `OAuth2UserTokenExchange` (BTP ABAP Environment) — each user as themselves |
+| `SAP_BTP_DESTINATION` | SAP BAIP destination of the SAP system: `PrincipalPropagation` (on-premise, through the Cloud Connector) or `OAuth2UserTokenExchange` (SAP BAIP, ABAP Environment) — each user as themselves |
 | `ABAP_DEBUGGER_API_KEYS` | Comma-separated API keys (20+ characters each), besides XSUAA OAuth when an XSUAA instance is bound |
 | `ABAP_DEBUGGER_ALLOW_SHARED_USER` | `true` accepts one SAP identity for every MCP user (`SAP_URL` + `SAP_USER`, or a Basic destination) — they can then catch each other's runs |
 | `ABAP_DEBUGGER_PORT`, `ABAP_DEBUGGER_HOST` | Port (default `8080`; `PORT` on Cloud Foundry) and bind address (default `127.0.0.1`; `0.0.0.0` on Cloud Foundry) |

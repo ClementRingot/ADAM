@@ -5,7 +5,7 @@ code was activated moments ago and has not reached the application server that r
 about a minute). Use `triggerName` for a test class elsewhere, or `trigger: "none"`.
 
 **`trigger: "http"` fails with 403 "blocked by UCON".** A service published moments ago can be refused
-for a few minutes on the BTP ABAP Environment; check the URL works on its own.
+for a few minutes on the SAP BAIP, ABAP Environment; check the URL works on its own.
 
 **`trigger: "none"` stops at the wrong request.** The capture takes the first request of that user that
 reaches a breakpoint: in a Fiori Elements app the list read may come before the action you meant.
@@ -59,7 +59,7 @@ issuing it; search the message number in the source (`abap_source` with `grep`) 
 
 **An interactive session was released.** It is released after `ABAP_DEBUGGER_IDLE_SECONDS` without a
 call (default 120 s), after `ABAP_DEBUGGER_SESSION_SECONDS` in all (default 15 min), and when the
-server stops — on SAP BTP also by a restage or a redeploy. Start a new one.
+server stops — on SAP BAIP also by a restage or a redeploy. Start a new one.
 
 **"SAP attached in non-exclusive mode".** Every work process the SAP system allows for exclusive
 debugging is taken — by other held programs, Eclipse sessions included (`rdisp/wpdbug_max_no`). In that

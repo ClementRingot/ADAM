@@ -35,12 +35,12 @@ Claude:  abap_source  {type: "CLAS", name: "ZCL_ORDER", method: "get_total"}
   values only where they changed, and `until` stops on a line or a changed variable.
 - **Safe by design**: observes without changing anything, debugs only your own SAP user, never takes
   over another debugger, always cleans up, bounded in time and result size.
-- **Local or shared**: next to the assistant (stdio), or as a server on SAP BTP Cloud Foundry where
+- **Local or shared**: next to the assistant (stdio), or as a server on SAP BAIP Cloud Foundry where
   each user signs in and debugs as their own SAP user.
 
 ## Quick start
 
-You need an SAP system with ADT (on-premise SAP_BASIS 7.50 or later, or the SAP BTP ABAP
+You need an SAP system with ADT (on-premise SAP_BASIS 7.50 or later, or the SAP BAIP, ABAP
 Environment), and an SAP user with ADT access (`S_ADT_RES`) and debug authorization (`S_DEVELOP` with
 `OBJTYPE = DEBUG`, `ACTVT = 03`). With several application servers, SAP runs the debugger's requests
 on the program's server over RFC, as the same user: `S_RFC` for function group `SADT_REST`, which
@@ -48,23 +48,23 @@ Eclipse ADT needs too.
 
 Three ways to run it, from the most shared to the most hands-on:
 
-1. [On SAP BTP](#1-on-sap-btp): one server for the whole team; each user signs in and debugs as their
+1. [On SAP BAIP](#1-on-sap-baip): one server for the whole team; each user signs in and debugs as their
    own SAP user.
 2. [The Windows executable](#2-the-windows-executable): one file next to the assistant, no Node.js.
 3. [With Node.js](#3-with-nodejs): `npx` fetches and builds the server from GitHub.
 
-Single sign-on cookies, the BTP ABAP Environment, a corporate proxy and every other setting of the
+Single sign-on cookies, the SAP BAIP, ABAP Environment, a corporate proxy and every other setting of the
 local options: [Configuration](docs/configuration.md).
 
 Then ask, for instance: *"Debug ZCL_ORDER=>GET_TOTAL with its unit tests and show me LV_TOTAL at
 line 42."*
 
-### 1. On SAP BTP
+### 1. On SAP BAIP
 
 Deploy the MTA on Cloud Foundry (`mbt build`, `cf deploy`), point it at a destination, assign the role
 collection, and connect the clients to `https://<route>/mcp`. They sign in through XSUAA in the
 browser, and each user debugs as their own SAP user: principal propagation through the Cloud
-Connector for an on-premise system, a user token for the BTP ABAP Environment. See the
+Connector for an on-premise system, a user token for the SAP BAIP, ABAP Environment. See the
 [deployment guide](docs/btp-deployment.md).
 
 | Client | How |
@@ -240,7 +240,7 @@ on real systems.
 |---|---|
 | [Tool reference](docs/tools.md) | Parameters, results, examples, limits |
 | [Configuration](docs/configuration.md) | Connecting to SAP, every setting |
-| [Deploying on SAP BTP](docs/btp-deployment.md) | XSUAA, destinations, Cloud Connector, MTA |
+| [Deploying on SAP BAIP](docs/btp-deployment.md) | XSUAA, destinations, Cloud Connector, MTA |
 | [Troubleshooting](docs/troubleshooting.md) | When a capture does not stop where expected |
 | [The ADT debugger protocol](docs/adt-debugger-protocol.md) | How SAP's debugger is driven, and what was verified live |
 | [Roadmap](docs/roadmap.md) | Ideas and open checks |
@@ -249,16 +249,16 @@ on real systems.
 
 Releases: see the [changelog](CHANGELOG.md). What has run live:
 
-- **SAP BTP ABAP Environment**, over HTTP as a remote connector: attaching across application
+- **SAP BAIP, ABAP Environment**, over HTTP as a remote connector: attaching across application
   servers, several stops in one run, steps, conditions, long step runs, statement kinds, interactive
   sessions, answers that outlast a call (`wait`) and the removal of leftovers.
-- **On-premise ECC (SAP_BASIS 7.50) and S/4HANA (8.16)**, both with two application servers, run
+- **On-premise ECC (SAP_BASIS 7.50) and SAP ERP (SAP S/4HANA On-Premise, 8.16)**, both with two application servers, run
   locally next to the assistant: search, source, captures through unit tests, runs started by the
   user, and interactive sessions. SAP GUI sessions opened through SM51 stop, whichever server they
   run on, while sessions opened from SAP Logon never do — Eclipse's breakpoints included. The SM51
   steps show in the client's dialog (MCP elicitation) in GitHub Copilot.
 
-Not run live yet: the server deployed on SAP BTP Cloud Foundry (XSUAA, destinations, principal
+Not run live yet: the server deployed on SAP BAIP Cloud Foundry (XSUAA, destinations, principal
 propagation), an on-premise 7.58 system, and the other checks of the [roadmap](docs/roadmap.md).
 
 ## Development
@@ -278,7 +278,7 @@ Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md). Releases, versions and De
 
 | Folder | Contents |
 |---|---|
-| `src/adt/` | ADT HTTP client, debugger protocol, ABAP Unit, repository reads, BTP ABAP login |
+| `src/adt/` | ADT HTTP client, debugger protocol, ABAP Unit, repository reads, SAP BAIP ABAP login |
 | `src/abap/` | Object types, method locator |
 | `src/tools/` | The tools: `debug-capture.ts` runs a capture, `debug-follow.ts` follows a run, `debug-session.ts` holds interactive sessions; `debug-arm.ts`, `debug-view.ts` and `debug-trace.ts` arm breakpoints and render what was seen |
 | `src/btp/` | Per-user SAP connections through the Destination service |
@@ -289,7 +289,7 @@ Logs go to stderr only: over stdio, stdout carries the MCP protocol.
 ## License and attribution
 
 MIT — see [LICENSE](LICENSE). This server is derived from [ARC-1](https://github.com/arc-mcp/arc-1)
-(MIT), from which the ADT HTTP conventions, the BTP login, the method locator and the ABAP Unit parsing
+(MIT), from which the ADT HTTP conventions, the SAP BAIP login, the method locator and the ABAP Unit parsing
 were ported. The ADT debugger contract was corroborated against
 [abap-adt-api](https://github.com/marcellourbani/abap-adt-api),
 [vscode_abap_remote_fs](https://github.com/marcellourbani/vscode_abap_remote_fs) and

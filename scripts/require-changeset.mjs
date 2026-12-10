@@ -77,7 +77,7 @@ const isPackageSource = (f) => /^src\/.+/.test(f) && !/\.test\.tsx?$/.test(f);
 const SHIPPED_FILES = {
   'scripts/prepare.mjs': 'script    scripts/prepare.mjs (ships in the npm package, runs on install)',
   'scripts/build-exe.mjs': 'script    scripts/build-exe.mjs (builds the Windows executable)',
-  'mta.yaml': 'btp       mta.yaml (the SAP BTP deployment descriptor)',
+  'mta.yaml': 'btp       mta.yaml (the SAP BAIP deployment descriptor)',
   'xs-security.json': 'btp       xs-security.json (the XSUAA scopes and role templates)',
 };
 const isChangeset = (f) =>
