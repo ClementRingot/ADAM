@@ -81,7 +81,7 @@ export async function resolveBtpTarget(
   const perUser = PER_USER.has(authentication);
   if (!perUser && !SHARED.has(authentication)) {
     throw new Error(
-      `Destination ${name} uses ${authentication || 'no'} authentication; a debugger needs PrincipalPropagation (on-premise, Cloud Connector), OAuth2UserTokenExchange or OAuth2SAMLBearerAssertion (BTP ABAP Environment), or SAMLAssertion.`,
+      `Destination ${name} uses ${authentication || 'no'} authentication; a debugger needs PrincipalPropagation (on-premise, Cloud Connector), OAuth2UserTokenExchange or OAuth2SAMLBearerAssertion (SAP BAIP, ABAP Environment), or SAMLAssertion.`,
     );
   }
   if (!perUser && !options.allowSharedUser) {

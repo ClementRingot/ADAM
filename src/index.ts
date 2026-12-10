@@ -16,7 +16,7 @@ const USAGE = `abap-debugger-mcp ${VERSION} — MCP server that lets an AI assis
 Usage: abap-debugger-mcp [--env-file <path>] [--http]
 
 Over stdio (default) the MCP client starts the server; with --http (or ABAP_DEBUGGER_TRANSPORT=http)
-it serves Streamable HTTP at /mcp — on SAP BTP Cloud Foundry, or any host.
+it serves Streamable HTTP at /mcp — on SAP BAIP Cloud Foundry, or any host.
 
 Configuration (environment variables, e.g. the "env" block of the MCP client's server entry):
   SAP_URL                  SAP system URL, e.g. https://my-sap-host:44300
@@ -25,9 +25,9 @@ Configuration (environment variables, e.g. the "env" block of the MCP client's s
   SAP_USER, SAP_PASSWORD   Basic authentication
   SAP_COOKIE_FILE          Netscape cookie file (re-read when SAP rejects the session)
   SAP_COOKIE_STRING        inline cookies: name=value; name2=value2
-  SAP_BTP_SERVICE_KEY_FILE BTP ABAP Environment service key (browser login); or SAP_BTP_SERVICE_KEY inline
+  SAP_BTP_SERVICE_KEY_FILE SAP BAIP, ABAP Environment service key (browser login); or SAP_BTP_SERVICE_KEY inline
   SAP_BTP_OAUTH_CALLBACK_PORT  port of the login callback (default: a free port)
-  SAP_PROXY                corporate proxy for SAP and the BTP login, e.g. http://proxy.example:8080
+  SAP_PROXY                corporate proxy for SAP and the SAP BAIP login, e.g. http://proxy.example:8080
   SAP_INSECURE             true = skip TLS certificate checks (test systems only)
   SAP_DISABLE_SAML         true = ask SAP not to redirect to SAML single sign-on
   SAP_ABAP_RELEASE         SAP_BASIS release (e.g. 758) for locating methods in classic code
@@ -42,7 +42,7 @@ Configuration (environment variables, e.g. the "env" block of the MCP client's s
   ABAP_DEBUGGER_LOG_LEVEL  debug | info | warn | error (stderr; default info)
 
 Over HTTP:
-  SAP_BTP_DESTINATION      BTP destination of the SAP system (each user as themselves: principal propagation)
+  SAP_BTP_DESTINATION      SAP BAIP destination of the SAP system (each user as themselves: principal propagation)
   ABAP_DEBUGGER_API_KEYS   comma-separated API keys (20+ characters each), besides XSUAA OAuth when bound
   ABAP_DEBUGGER_PORT       port (default 8080; PORT on Cloud Foundry), ABAP_DEBUGGER_HOST bind address
   ABAP_DEBUGGER_PUBLIC_URL public URL behind a reverse proxy (default: the Cloud Foundry route)

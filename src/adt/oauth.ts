@@ -229,14 +229,14 @@ export async function performBrowserLogin(
     `&redirect_uri=${encodeURIComponent(redirectUri)}` +
     `&state=${encodeURIComponent(state)}` +
     `&code_challenge=${encodeURIComponent(codeChallenge)}&code_challenge_method=S256`;
-  logger.info('Opening the browser for the SAP BTP login', { port });
+  logger.info('Opening the browser for the SAP BAIP login', { port });
   try {
     await openBrowser(authorizeUrl);
   } catch {
     logger.warn('Could not open a browser. Open this URL to sign in:', { url: authorizeUrl });
   }
   const tokens = await exchangeCodeForToken(serviceKey, await code, redirectUri, codeVerifier, dispatcher);
-  logger.info('SAP BTP login succeeded', { expiresIn: tokens.expires_in, refreshable: !!tokens.refresh_token });
+  logger.info('SAP BAIP login succeeded', { expiresIn: tokens.expires_in, refreshable: !!tokens.refresh_token });
   return tokens;
 }
 

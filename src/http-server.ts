@@ -159,7 +159,7 @@ export function httpSap(http: HttpConfig, env: NodeJS.ProcessEnv = process.env):
   if (loaded.config.auth === 'btp') {
     return {
       problems: [
-        'SAP_BTP_SERVICE_KEY logs on through a browser on this machine, which a server has not: use SAP_BTP_DESTINATION (OAuth2UserTokenExchange to the BTP ABAP Environment) instead.',
+        'SAP_BTP_SERVICE_KEY logs on through a browser on this machine, which a server has not: use SAP_BTP_DESTINATION (OAuth2UserTokenExchange to the SAP BAIP, ABAP Environment) instead.',
       ],
     };
   }

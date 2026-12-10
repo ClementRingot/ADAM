@@ -52,4 +52,4 @@ body:
     attributes:
       label: Environment
       description: How you run it and where.
-      placeholder: "Claude Code on Windows 11, SAP S/4HANA 2023, BTP ABAP Environment…"
+      placeholder: "Claude Code on Windows 11, SAP S/4HANA 2023, SAP BAIP, ABAP Environment…"

@@ -108,7 +108,7 @@ describe('tools/list', () => {
     for (const text of [serverInstructions(true), debugDescription(true)]) {
       expect(text).toContain('SM51 (select the application server, Goto → Remote Logon → Normal)');
       expect(text).toContain('END YOUR TURN');
-      expect(text).not.toContain('S/4HANA Cloud Public Edition');
+      expect(text).not.toContain('SAP Cloud ERP Public');
       expect(text).not.toContain('double-click');
     }
     expect(debugDescription(true)).toMatch(/^RULE: trigger "none" needs a human action/);
@@ -121,10 +121,10 @@ describe('tools/list', () => {
     expect(debugDescription(false)).toMatch(/^Debug ABAP code/);
     // Not known yet (a destination resolved on the first call): the rule for both.
     for (const text of [serverInstructions(), debugDescription()]) {
-      expect(text).toContain('On an on-premise or private cloud system');
+      expect(text).toContain('On an SAP ERP or SAP Cloud ERP Private system');
       expect(text).toContain('never ask about it or mention SM51');
     }
-    expect(debugDescription()).toMatch(/^RULE on an on-premise or private cloud system: /);
+    expect(debugDescription()).toMatch(/^RULE on an SAP ERP or SAP Cloud ERP Private system: /);
     expect(debugDescription()).not.toContain('{trigger-none');
   });
 });

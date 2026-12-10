@@ -37,7 +37,7 @@ export function describeError(err: unknown): string {
     const sap = exception?.conflictText ?? exception?.message ?? err.sapMessage;
     const hint =
       err.statusCode === 401
-        ? ' Check the credentials: SAP_USER/SAP_PASSWORD, the cookies, or the BTP login.'
+        ? ' Check the credentials: SAP_USER/SAP_PASSWORD, the cookies, or the SAP BAIP login.'
         : err.statusCode === 403
           ? ' The SAP user lacks an authorization for this; debugging needs S_DEVELOP with OBJTYPE DEBUG, ACTVT 03.'
           : '';

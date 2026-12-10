@@ -7,7 +7,7 @@ what has been observed on real systems. It is the reference behind
 
 **Evidence.** The contract below is corroborated by three independent clients that drive the same
 SAP resources, two of them with recorded live verification. **L** marks what was observed live on
-the SAP BTP ABAP Environment in October 2026, with the capture engine this server is built on, **G**
+the SAP BAIP, ABAP Environment in October 2026, with the capture engine this server is built on, **G**
 what was observed with SAP GUI on an S/4HANA system, **R** what SAP's own ABAP source says. Everything
 else still has to be confirmed release by release: see [§9](#9-live-checks-still-owed).
 
@@ -16,9 +16,9 @@ else still has to be confirmed release by release: see [§9](#9-live-checks-stil
 | **A** | [abap-adt-api](https://github.com/marcellourbani/abap-adt-api) 9.2.0 — `build/api/debugger.js`, `AdtClient.js` |
 | **V** | [vscode_abap_remote_fs](https://github.com/marcellourbani/vscode_abap_remote_fs) — `client/src/adt/debugger/` (`debugListener.ts`, `debugService.ts`, `breakpointManager.ts`, `variableManager.ts`) |
 | **S** | [vibing-steampunk](https://github.com/oisee/vibing-steampunk) — `pkg/adt/debugger.go`, `pkg/saprfc/adtdebug.go`, and the live notes of its README |
-| **L** | Live, SAP BTP ABAP Environment trial, October 2026 |
-| **G** | Live, S/4HANA on-premise (SAP_BASIS 8.16) with two application servers, October-November 2026: SAP GUI runs, with this server and experiment scripts on its modules (not kept), and Eclipse ADT |
-| **R** | SAP's ABAP source, read in October 2026 on an S/4HANA system (SAP_BASIS 8.16), the BTP ABAP Environment trial (9.20) and an ECC system (7.50): `CL_ABDBG_ACT_FOR_ATTACH__USER`, `CL_TPDAPI_SERVICE`, `CL_TPDA_ADT_RES_DEBUGGER`, `CL_ADT_WB_RES_APP`, `SADT_REST_RFC_ENDPOINT` |
+| **L** | Live, SAP BAIP, ABAP Environment trial, October 2026 |
+| **G** | Live, SAP ERP (SAP S/4HANA On-Premise) (SAP_BASIS 8.16) with two application servers, October-November 2026: SAP GUI runs, with this server and experiment scripts on its modules (not kept), and Eclipse ADT |
+| **R** | SAP's ABAP source, read in October 2026 on an S/4HANA system (SAP_BASIS 8.16), the SAP BAIP, ABAP Environment trial (9.20) and an ECC system (7.50): `CL_ABDBG_ACT_FOR_ATTACH__USER`, `CL_TPDAPI_SERVICE`, `CL_TPDA_ADT_RES_DEBUGGER`, `CL_ADT_WB_RES_APP`, `SADT_REST_RFC_ENDPOINT` |
 
 ## Nothing to install on SAP
 
@@ -168,7 +168,7 @@ header: where it is, and the ABAP session it opened on the routed server goes wi
 ## 5. Reaching the debuggee's application server
 
 On a system with several application servers, the attach must **run on the server the program waits
-on** (`INSTANCE_NAME`). What SAP's source says (R), and what was seen on the BTP ABAP Environment
+on** (`INSTANCE_NAME`). What SAP's source says (R), and what was seen on the SAP BAIP, ABAP Environment
 trial with two servers (L):
 
 - **Why.** The listener's answer comes from `ABDBG_ACTIVATION`, SAP's table of waiting programs. The
@@ -181,7 +181,7 @@ trial with two servers (L):
   `invalidServer` with the properties `currentServer` and `debuggeeServer`, is never reached: it needs
   the row, already deleted.
 - **What the fields say.** `INSTANCE_NAME` names the program's server as `TH_SERVER_LIST` does
-  (`<host>_<SID>_<nr>` on-premise, `appserver-…` pods on BTP), `APPSERVER` its host; `IS_SAME_SERVER`
+  (`<host>_<SID>_<nr>` on-premise, `appserver-…` pods on SAP BAIP), `APPSERVER` its host; `IS_SAME_SERVER`
   compares it with the server answering the listener; `CAN_ADT_CROSS_SERVER` is hard-coded `X`
   (`CL_TPDA_ADT_RES_DEBUGGER`, `lcl_handler_get_dbgee_sessions`). The listener's registration,
   `LISTENER_CTX_ID` (empty when the program stopped elsewhere, L) and the server the listener runs on
@@ -203,7 +203,7 @@ trial with two servers (L):
   same SAP user, over RFC: it takes the authorization `S_RFC` for function group `SADT_REST`, which
   Eclipse ADT's RFC connections take too.
 - **Releases.** Both the HTTP handler and the RFC function module route in SAP_BASIS 8.16 (S/4HANA)
-  and in the BTP ABAP Environment (9.20). SAP_BASIS 7.50 routes in the RFC function module only; its
+  and in the SAP BAIP, ABAP Environment (9.20). SAP_BASIS 7.50 routes in the RFC function module only; its
   HTTP handler ignores the header. Releases in between: not read.
 
 So the server **opens no session ahead of the run and probes no server**. After the stop it opens one
@@ -221,7 +221,7 @@ way. A forwarding failure is reported in SAP's words, nothing attached. The sess
 and the ABAP session it opened on the program's server with it. A program without `INSTANCE_NAME`
 (one application server) gets a plain stateful session.
 
-`saplb` is for the BTP ABAP Environment's load balancer: Eclipse sends it there on the attach of a new
+`saplb` is for the SAP BAIP, ABAP Environment's load balancer: Eclipse sends it there on the attach of a new
 stateful session, whose answer's `sap-contextid` then names that server — 10 attaches of 10, 5 across
 servers (mcp-abap-adt-clients, from Eclipse's Communication Log). A session placed there runs its
 requests itself, with nothing to forward. On-premise nothing is known to read it (SAP Web Dispatcher
@@ -273,7 +273,7 @@ Always the session's own logon user — never a name from the model, a tool argu
    `Accept: application/vnd.sap.adt.core.http.systeminformation.v1+json` answers
    `{systemID, client, userName, userFullName, language}` for the session that asks. Under principal
    propagation each MCP user thereby gets their own **mapped** SAP user (whatever the Cloud Connector
-   and `CERTRULE` produced), on the BTP ABAP Environment the internal `CB99…` user (L), under Basic
+   and `CERTRULE` produced), on the SAP BAIP, ABAP Environment the internal `CB99…` user (L), under Basic
    authentication the logon user. It is asked once per capture and never cached: the answer belongs to
    the credentials that asked. Evidence: SAP Fiori tools (`@sap-ux/axios-extension` 2.1.2,
    `SystemInfoService.getSystemInfo()`, type `SystemInfo`) and vibing-steampunk (`pkg/adt/identity.go`:
@@ -295,11 +295,11 @@ When SAP's answer and `SAP_USER` differ, SAP's answer wins: it is the user the d
 | 7.50 and older | ADT does not natively keep a stateful session (`X-sap-adt-sessiontype: stateful`) without the `abapfs_extensions` enhancement; expect `noSessionAttached` after the attach — to verify. |
 | 7.58 | `method=detach` is unknown; line, statement, exception and message breakpoints accepted (S, live). |
 | 8.16 | The ADT HTTP handler routes a request to the server `X-sap-adt-server-instance` names, and answers `sap-adt-saplb: fetch` (R). |
-| BTP ABAP Environment | The same resources as on-premise. Several application servers (pods): the debugger session is routed to the program's ([§5](#5-reaching-the-debuggees-application-server); the handler routes, R). `systeminformation` names the internal `CB99…` user (L). |
+| SAP BAIP, ABAP Environment | The same resources as on-premise. Several application servers (pods): the debugger session is routed to the program's ([§5](#5-reaching-the-debuggees-application-server); the handler routes, R). `systeminformation` names the internal `CB99…` user (L). |
 
 ## 8. Observed live
 
-On the SAP BTP ABAP Environment trial, October 2026, each user debugging as themselves (principal
+On the SAP BAIP, ABAP Environment trial, October 2026, each user debugging as themselves (principal
 propagation):
 
 - **Triggers.** `unittest`: a line breakpoint in a class method stopped, with the stack, named locals
@@ -401,12 +401,12 @@ deployed on the same trial (29 October 2026; two pods, `appserver-n2nxt` and `ap
   would not survive the restart, leaving the listener to its two-minute expiry and the breakpoints to
   `abap_breakpoints` with `listener: true`.
 
-On an S/4HANA on-premise system with two application servers (October-November 2026), experiments
+On an SAP ERP system with two application servers (October-November 2026), experiments
 established which sessions started from SAP GUI stop: see [SAP GUI runs](#sap-gui-runs).
 
 ## 9. Live checks still owed
 
-The runs above cover the BTP ABAP Environment, and SAP GUI runs on one S/4HANA system — both before the
+The runs above cover the SAP BAIP, ABAP Environment, and SAP GUI runs on one S/4HANA system — both before the
 debugger session was routed to the program's server ([§5](#5-reaching-the-debuggees-application-server)). Still to check
 ([LIVE-1](roadmap.md#live-1), [LIVE-2](roadmap.md#live-2), [WATCH-1](roadmap.md#watch-1)):
 
@@ -421,7 +421,7 @@ debugger session was routed to the program's server ([§5](#5-reaching-the-debug
    idle expiry), no `ABDBG_LISTENER` row and no breakpoint remain, and the trigger's request completes.
 6. **Fixtures**: recorded SAP answers in place of the reference-derived test fixtures.
 7. **Parallelism**: the long poll and the trigger share the logon cookie on the stateless client;
-   confirm on-premise that the trigger is not queued behind the poll (on BTP they ran side by side).
+   confirm on-premise that the trigger is not queued behind the poll (on SAP BAIP they ran side by side).
 8. **Stale listener**: a capture killed before its cleanup may leave its registration; how long SAP
    keeps it, and whether the next capture then reports a conflict.
 9. **Arm delay**: the 1.5 seconds between arming and triggering assume SAP has registered the
@@ -431,7 +431,7 @@ debugger session was routed to the program's server ([§5](#5-reaching-the-debug
     first release that has the resource.
 11. **Cloud Connector**: the long poll (`timeoutSeconds` + 30 seconds) through the Connectivity proxy
     and the Cloud Connector's timeouts.
-12. **S/4HANA Cloud Public Edition**: external breakpoints and the attach for a developer-extensibility
+12. **SAP Cloud ERP Public (SAP S/4HANA Cloud Public Edition)**: external breakpoints and the attach for a developer-extensibility
     user on the development tenant, the unit-test trigger, and `systeminformation` under its SAML-based
     principal propagation.
 13. **Session breakpoints**: once a breakpoint's session copy is deleted, no more stops there; whether
@@ -440,7 +440,7 @@ debugger session was routed to the program's server ([§5](#5-reaching-the-debug
     `reachedBreakpoints` (an invalid condition is accepted and its stop flagged, [§8](#8-observed-live)).
 15. **Message and statement breakpoints**: the message types SAP accepts (and the empty `msgTy`), and
     that it names the event breakpoint it stopped at.
-16. **Long step runs**: the time one step costs (step, stack, variables) on-premise and on BTP, to tune
+16. **Long step runs**: the time one step costs (step, stack, variables) on-premise and on SAP BAIP, to tune
     the default `maxSeconds`.
 17. **Interactive sessions**: how long SAP keeps a held program and its stateful session between
     calls, how the trigger's request fares meanwhile, and that `terminateDebuggee` rolls back the
@@ -468,7 +468,7 @@ debugger session was routed to the program's server ([§5](#5-reaching-the-debug
     the debugger session's — the route check answering without `sap-adt-saplb`, the attach, steps,
     variables and the release all on the program's server, one ABAP session there throughout. SAP's
     answer without `S_RFC` for `SADT_REST`; the answer under `is/instname_encoding = md5`; the same on
-    the BTP ABAP Environment, whose pods may not take RFC between them (Eclipse sends `saplb` there);
+    the SAP BAIP, ABAP Environment, whose pods may not take RFC between them (Eclipse sends `saplb` there);
     the first on-premise release whose HTTP handler routes (between 7.50 and 8.16).
 
 ## What the server deliberately leaves out

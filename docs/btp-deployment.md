@@ -1,6 +1,6 @@
-# Deploy on SAP BTP Cloud Foundry
+# Deploy on SAP BAIP Cloud Foundry
 
-On SAP BTP the server runs as a Cloud Foundry app, deployed as an MTA: XSUAA signs the MCP clients
+On SAP BAIP the server runs as a Cloud Foundry app, deployed as an MTA: XSUAA signs the MCP clients
 in, the Destination service names the SAP system, and the Connectivity service reaches an on-premise
 system behind the Cloud Connector. Each MCP user signs in once in the browser and then debugs **as
 their own SAP user** (principal propagation): SAP's authorization checks apply to them, and the
@@ -25,7 +25,7 @@ from the [`@arc-mcp/xsuaa-auth`](https://www.npmjs.com/package/@arc-mcp/xsuaa-au
 
 | What | Owner | Done when |
 |---|---|---|
-| A Cloud Foundry space with entitlements for XSUAA (`application`), Destination (`lite`) and Connectivity (`lite`) | BTP administrator | `cf marketplace` lists the three plans |
+| A Cloud Foundry space with entitlements for XSUAA (`application`), Destination (`lite`) and Connectivity (`lite`) | SAP BAIP administrator | `cf marketplace` lists the three plans |
 | On-premise: the Cloud Connector connected to the subaccount, with principal propagation configured (system certificate, CA, subject pattern) and a mapping to the SAP system exposing `/sap/bc/adt` with all sub-paths (plus the OData paths you trigger with `trigger: "http"`) | Cloud Connector / Basis | The Cloud Connector's connection check succeeds |
 | SAP side of principal propagation: trust the Cloud Connector's CA (STRUST), map certificates to users (CERTRULE), ICM settings | Basis | CERTRULE maps a sample certificate to the intended user |
 | Each debugging user: ADT access (`S_ADT_RES`) and debug authorization (`S_DEVELOP` with `OBJTYPE = DEBUG`, `ACTVT = 03`) | Security | The user can debug in Eclipse ADT |
@@ -64,7 +64,7 @@ In the **ABAP system**:
    subject pattern ([Rule-Based Mapping of Certificates][sap-certrule]).
 4. `SICF`: the ADT services (`/sap/bc/adt`) accept *Logon Through SSL Certificate*.
 
-### The BTP ABAP Environment
+### The SAP BAIP, ABAP Environment
 
 No Cloud Connector: an `OAuth2UserTokenExchange` destination in the same subaccount, with the client
 ID, client secret and token URL (`<uaa url>/oauth/token`) of a service key of the ABAP instance
@@ -82,7 +82,7 @@ ID, client secret and token URL (`<uaa url>/oauth/token`) of a service key of th
 
 In the subaccount: **Connectivity → Destinations → Create**.
 
-| Field | On-premise system | BTP ABAP Environment |
+| Field | On-premise system | SAP BAIP, ABAP Environment |
 |---|---|---|
 | Name | e.g. `A4H_PP` | e.g. `ABAP_ENV` |
 | Type | HTTP | HTTP |
@@ -130,7 +130,7 @@ identity provider). The role collection carries the scope `debug`, which every t
 ## 4. Connect the MCP clients
 
 The server URL is `https://<route>/mcp`. On the first connection the client opens the browser for the
-BTP login; it registers itself (dynamic client registration) — nothing to configure in XSUAA.
+SAP BAIP login; it registers itself (dynamic client registration) — nothing to configure in XSUAA.
 
 | Client | How |
 |---|---|
@@ -153,7 +153,7 @@ Then, in the client: `abap_search {query: "ZCL_*"}` (runs as you on SAP) and a f
 `abap_debug` on a class with unit tests. `cf logs abap-debugger-mcp --recent` shows the server's log;
 it never logs tokens.
 
-## How it behaves on BTP
+## How it behaves on SAP BAIP
 
 - **One SAP user per MCP user.** The debugger debugs the user SAP names for the session
   (`/sap/bc/adt/core/http/systeminformation`), never a name passed in a call, and each user reaches only
@@ -178,7 +178,7 @@ it never logs tokens.
 The MTA sets the values below; override them in `mta-overrides.mtaext` (an extension can add or
 override a property, never remove one).
 
-| Variable | Default on BTP | Meaning |
+| Variable | Default on SAP BAIP | Meaning |
 |---|---|---|
 | `SAP_BTP_DESTINATION` | — (required) | The destination of the SAP system |
 | `SAP_LANGUAGE` | `EN` | Logon language |
@@ -193,7 +193,7 @@ override a property, never remove one).
 | `ABAP_DEBUGGER_ALLOWED_ORIGINS` | — | CORS origins of browser MCP clients |
 | `ABAP_DEBUGGER_PUBLIC_URL` | the CF route | Public URL behind a reverse proxy (e.g. SAP API Management) |
 
-## Without SAP BTP
+## Without SAP BAIP
 
 The same HTTP mode runs on any host: `ABAP_DEBUGGER_TRANSPORT=http` (or `--http`), API keys for the
 clients, and `SAP_URL` + `SAP_USER`/`SAP_PASSWORD` — one SAP identity for every caller, so only with
@@ -210,7 +210,7 @@ before deploying.
 
 ## Status
 
-The BTP mode is tested with the SAP Cloud SDK and XSUAA calls simulated: OAuth discovery and API-key
+The SAP BAIP mode is tested with the SAP Cloud SDK and XSUAA calls simulated: OAuth discovery and API-key
 authentication over real HTTP, the destination checks, the per-user identity headers, and the
 Connectivity proxy's plain forward proxying (it refuses CONNECT) against a real local proxy. The MTA
 builds with MBT, and a staged app (runtime dependencies only) starts. A first deployment on a real

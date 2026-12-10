@@ -19,7 +19,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Major Changes
 
 - 74c3be0: First stable release, 1.0.0. Published to npm as `@adam-mcp/server` through Trusted Publishing (OIDC) only,
-  with provenance; the bootstrap token is gone. No change to the tools, the configuration or the SAP BTP
+  with provenance; the bootstrap token is gone. No change to the tools, the configuration or the SAP BAIP
   deployment since 0.1.1.
 
 ## 0.1.1
@@ -28,11 +28,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - 20121ab: Publish on npm as `@adam-mcp/server`, in the `adam-mcp` organization (as ROSA's `@rosa-mcp/server`),
   instead of the unscoped `abap-debugger-mcp`. The command (`abap-debugger-mcp`), the server name in the
-  MCP handshake and `/health`, and the SAP BTP application are unchanged.
+  MCP handshake and `/health`, and the SAP BAIP application are unchanged.
 
 ## 0.1.0
 
 First version released by the release train: one-shot captures and interactive
-debugging sessions of ABAP code over MCP (stdio or HTTP on SAP BTP Cloud Foundry),
+debugging sessions of ABAP code over MCP (stdio or HTTP on SAP BAIP Cloud Foundry),
 plus source reading and object search. Earlier `v0.0.x` tags were development
 snapshots.
