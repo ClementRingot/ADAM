@@ -9,7 +9,7 @@ GitHub Copilot, Cursor… — **debug ABAP code in SAP's own debugger**: set bre
 read the variables, step through it. It speaks the ABAP Development Tools (ADT) REST API, as Eclipse
 does, so nothing has to be installed on the SAP system.
 
-Website and documentation: **[adam.abaper.app](https://adam.abaper.app/)**.
+Website and documentation: **[adam.abaper.app](https://adam.abaper.app/)** · Report a bug or request a feature: [feedback form](https://adam.abaper.app/feedback/).
 
 ```text
 You:     Why does ZCL_ORDER=>GET_TOTAL return 0 for order 4711?

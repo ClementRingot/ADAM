@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://adam.abaper.app/docs/
+    about: The documentation of ADAM.
+  - name: Feedback form of the website
+    url: https://adam.abaper.app/feedback/
+    about: The same forms, on the website of ADAM.

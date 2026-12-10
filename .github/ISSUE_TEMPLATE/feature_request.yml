@@ -1,0 +1,44 @@
+name: Feature request
+description: A debugger feature, a tool, an option or an improvement you would like.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before asking, have a look at the [documentation](https://adam.abaper.app/docs/).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Area
+      options:
+        - "Debugging (breakpoints, watchpoints, stepping, variables)"
+        - "New MCP tool or option"
+        - "SAP connectivity and security"
+        - "Deployment"
+        - "Documentation / website"
+        - "Other"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What would you like?
+      description: The feature, and how it would help you.
+    validations:
+      required: true
+  - type: textarea
+    id: usecase
+    attributes:
+      label: Why
+      description: What you are building, and what this feature would change for you.
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A prompt, a request, an SAP object or a screenshot of the expected result.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "Version of @adam-mcp/server or of the executable."
