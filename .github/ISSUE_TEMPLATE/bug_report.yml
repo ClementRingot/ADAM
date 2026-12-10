@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work as expected (the MCP server, the debugger, the connection to SAP, a deployment).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. This repository is public: do not paste secrets, credentials nor confidential data.
+        Before reporting, have a look at the [documentation](https://adam.abaper.app/docs/) (troubleshooting: https://adam.abaper.app/docs/troubleshooting/).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - "MCP tools (abap_debug, abap_breakpoints, abap_source…)"
+        - "Breakpoints, stepping and variables"
+        - "Connection to SAP (ADT, authentication, destination)"
+        - "Windows executable / npm package"
+        - "SAP BAIP Cloud Foundry deployment (MTA, XSUAA)"
+        - "Documentation / website"
+        - "Other"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Ask the assistant: debug ZCL_ORDER=>GET_TOTAL\n2. …"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Diagnostics and logs
+      description: "Tool call and its answer, error messages, log of the MCP server."
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "Version of @adam-mcp/server or of the executable."
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: How you run it and where.
+      placeholder: "Claude Code on Windows 11, SAP S/4HANA 2023, BTP ABAP Environment…"
