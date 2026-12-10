@@ -5,6 +5,12 @@ All notable changes to this project are documented here. Entries are written by
 files each pull request adds (see [docs/RELEASE.md](./docs/RELEASE.md)); the
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.0.2
+
+### Patch Changes
+
+- d59ea30: SAP product names: SAP BTP is now SAP BAIP (SAP Business AI Platform), SAP S/4HANA Cloud Public and Private Edition are SAP Cloud ERP Public and SAP Cloud ERP Private, SAP S/4HANA on-premise is SAP ERP, in the tool descriptions, messages and documentation.
+
 ## 1.0.1
 
 ### Patch Changes
