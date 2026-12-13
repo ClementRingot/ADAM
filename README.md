@@ -290,7 +290,7 @@ Logs go to stderr only: over stdio, stdout carries the MCP protocol.
 
 MIT — see [LICENSE](LICENSE). This server is derived from [ARC-1](https://github.com/arc-mcp/arc-1)
 (MIT), from which the ADT HTTP conventions, the SAP BAIP login, the method locator and the ABAP Unit parsing
-were ported. The ADT debugger contract was corroborated against
+were ported; ARC-1's copyright notices are kept in [LICENSE](LICENSE). The ADT debugger contract was corroborated against
 [abap-adt-api](https://github.com/marcellourbani/abap-adt-api),
 [vscode_abap_remote_fs](https://github.com/marcellourbani/vscode_abap_remote_fs) and
 [vibing-steampunk](https://github.com/oisee/vibing-steampunk).
