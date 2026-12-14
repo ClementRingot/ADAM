@@ -54,23 +54,23 @@
     "changeset:check": "node scripts/require-changeset.mjs"
   },
   "dependencies": {
-    "@abaplint/core": "^2.120.86",
+    "@abaplint/core": "^2.120.142",
     "@arc-mcp/xsuaa-auth": "^1.2.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "express": "^5.3.0",
     "fast-xml-parser": "^5.11.2",
-    "undici": "^8.12.3",
+    "undici": "^8.14.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.3",
-    "@changesets/cli": "^3.0.3",
+    "@biomejs/biome": "^2.6.10",
+    "@changesets/cli": "^3.1.0",
     "@types/express": "^5.0.6",
-    "@types/node": "^22.20.5",
+    "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "postject": "^1.0.0-alpha.6",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   }
 }
