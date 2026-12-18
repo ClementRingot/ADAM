@@ -278,11 +278,20 @@ Always the session's own logon user — never a name from the model, a tool argu
    the credentials that asked. Evidence: SAP Fiori tools (`@sap-ux/axios-extension` 2.1.2,
    `SystemInfoService.getSystemInfo()`, type `SystemInfo`) and vibing-steampunk (`pkg/adt/identity.go`:
    "Eclipse ADT reads it right after logon").
-2. **Releases without the resource** (SAP_BASIS 7.50 and older answer 404, 405, 406 or 501): only
+2. **Releases without the resource** (SAP_BASIS 7.50 and older answer 404, 405, 406 or 501):
    `SAP_USER` counts, set beside Basic authentication (SAP accepted its password) or cookies (the
    operator vouches for it). A bearer token never supplies the user: a token's display name need not
    be the SAP user it maps to.
-3. Otherwise the capture is **refused** with an explicit message. Any other failure of the request
+3. **There, without a `SAP_USER`** (principal propagation), SAP still names the user:
+   `GET /sap/bc/adt/security/reentranceticket` with `Accept: text/plain` issues the session that asks a
+   SAP logon ticket, which Eclipse ADT opens its embedded SAP GUI with. It is Base64 with `!` for `+`:
+   one byte version (`2`), four characters code page (`4103`, UTF-16LE), then fields of one byte id, two
+   bytes length (big-endian) and the value; field `0x01` is the logon user, padded with blanks. Evidence:
+   one ticket in Eclipse's Communication Log of a 7.50 system, over its RFC connection; over HTTP it is
+   still to verify ([live check 10](#9-live-checks-still-owed)). The ticket is a credential: it is asked
+   for only in this case, read in memory and dropped, never logged, cached or returned. A ticket in a
+   code page other than 4102 and 4103 (a non-Unicode system) is not read.
+4. Otherwise the capture is **refused** with an explicit message. Any other failure of the request
    (401, 403, 5xx, network) is reported as it is, never replaced by a guess.
 
 When SAP's answer and `SAP_USER` differ, SAP's answer wins: it is the user the debugger sees.
@@ -291,7 +300,7 @@ When SAP's answer and `SAP_USER` differ, SAP's answer wins: it is the user the d
 
 | Release | Notes |
 |---|---|
-| 7.50 | No `/debugger/stack` resource: the dispatcher's `getStack` instead (S, live). No `systeminformation`: `SAP_USER` names the user ([§6](#6-who-is-debugged)). No close-session resource: a stateless request on the context. The ADT HTTP handler does not route requests to another application server (R): with several servers, the attach succeeds only where the session landed on the program's. |
+| 7.50 | No `/debugger/stack` resource: the dispatcher's `getStack` instead (S, live). No `systeminformation`: `SAP_USER` or the reentrance ticket names the user ([§6](#6-who-is-debugged)). No close-session resource: a stateless request on the context. The ADT HTTP handler does not route requests to another application server (R): with several servers, the attach succeeds only where the session landed on the program's. |
 | 7.50 and older | ADT does not natively keep a stateful session (`X-sap-adt-sessiontype: stateful`) without the `abapfs_extensions` enhancement; expect `noSessionAttached` after the attach — to verify. |
 | 7.58 | `method=detach` is unknown; line, statement, exception and message breakpoints accepted (S, live). |
 | 8.16 | The ADT HTTP handler routes a request to the server `X-sap-adt-server-instance` names, and answers `sap-adt-saplb: fetch` (R). |
@@ -428,7 +437,8 @@ debugger session was routed to the program's server ([§5](#5-reaching-the-debug
    listener; measure on a busy system.
 10. **Session user**: `systeminformation` on 7.58 and 8.16, and under a principal-propagation mapping
     where the identity provider's name differs from the SAP user (the mapped user is expected); the
-    first release that has the resource.
+    first release that has the resource. On 7.50, whether the reentrance ticket is served over HTTP, also
+    through a principal-propagation destination.
 11. **Cloud Connector**: the long poll (`timeoutSeconds` + 30 seconds) through the Connectivity proxy
     and the Cloud Connector's timeouts.
 12. **SAP Cloud ERP Public (SAP S/4HANA Cloud Public Edition)**: external breakpoints and the attach for a developer-extensibility

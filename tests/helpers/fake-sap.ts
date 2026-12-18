@@ -155,6 +155,8 @@ export interface FakeSapOptions {
   runSyncSilent?: boolean;
   /** systeminformation names this session user; unset = the resource is absent (404, SAP_BASIS <= 7.50). */
   sessionUser?: string;
+  /** The body of the reentrance ticket resource; unset = the resource is absent (404). */
+  reentranceTicket?: string;
   /** Multi-server system: each new stateful session lands on the next of these (named in sap-contextid);
    *  while a debuggee waits, new sessions avoid its server — SAP's balancer prefers the least-loaded one. */
   servers?: string[];
@@ -385,6 +387,8 @@ export function installFakeSap(mockFetch: Mock, options: FakeSapOptions = {}) {
         200,
         JSON.stringify({ systemID: 'A4H', client: '001', userName: options.sessionUser, language: 'EN' }),
       );
+    if (method === 'GET' && path === '/sap/bc/adt/security/reentranceticket' && options.reentranceTicket)
+      return mockResponse(200, options.reentranceTicket, { 'content-type': 'text/plain; charset=utf-8' });
     if (method === 'GET' && path === '/sap/bc/adt/oo/classes/zcl_order/source/main')
       return mockResponse(200, CLASS_SOURCE);
     if (path === '/sap/bc/adt/debugger/listeners') {
