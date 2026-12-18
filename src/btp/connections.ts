@@ -43,6 +43,11 @@ export const btpLogger = {
   info: (message: string, data?: Record<string, unknown>) => logger.info(message, data),
   warn: (message: string, data?: Record<string, unknown>) => logger.warn(message, data),
   error: (message: string, data?: Record<string, unknown>) => logger.error(message, data),
+  /** The library reports a refused registration only here; the client's name is its own claim, so it stays out. */
+  emitAudit: (event: Record<string, unknown>) => {
+    if (event.event !== 'oauth_client_registration_rejected') return;
+    logger.warn('OAuth client registration refused', { redirectUriHost: event.redirectUriHost, reason: event.reason });
+  },
 };
 
 /** The SAP system a deployment debugs, as its destination describes it at startup. */

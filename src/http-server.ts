@@ -8,7 +8,14 @@
  */
 
 import type { Server as NodeHttpServer } from 'node:http';
-import { type AuthInfo, loadXsuaaCredentials, resolveAppUrl, setupHttpAuth } from '@arc-mcp/xsuaa-auth';
+import {
+  type AuthInfo,
+  loadXsuaaCredentials,
+  matchesRedirectPattern,
+  resolveAppUrl,
+  setupHttpAuth,
+  XSUAA_DEFAULT_REDIRECT_URIS,
+} from '@arc-mcp/xsuaa-auth';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import express, { type Request, type RequestHandler, type Response } from 'express';
 import { BtpConnections, btpLogger, ownerOf, resolveBtpTarget } from './btp/connections.js';
@@ -51,8 +58,22 @@ function boundXsuaa(env: NodeJS.ProcessEnv) {
   return loadXsuaaCredentials(env);
 }
 
+/**
+ * Where a sign-in may return to. The library checks clients that register themselves and the
+ * pre-registered XSUAA client against separate lists, so the one allowlist has to set them all.
+ */
+function redirectPolicy(patterns: string[] | undefined) {
+  if (!patterns) return {};
+  return {
+    dcrRedirectUriPatterns: patterns,
+    redirectUriPatterns: patterns,
+    defaultRedirectUris: XSUAA_DEFAULT_REDIRECT_URIS.filter((uri) => matchesRedirectPattern(uri, patterns)),
+  };
+}
+
 export function createHttpApp(
-  config: Pick<HttpConfig, 'port' | 'publicUrl' | 'apiKeys' | 'allowedOrigins' | 'dcrSigningSecret'>,
+  config: Pick<HttpConfig, 'port' | 'publicUrl' | 'apiKeys' | 'allowedOrigins' | 'dcrSigningSecret'> &
+    Partial<Pick<HttpConfig, 'redirectUriPatterns' | 'dcrTtlSeconds'>>,
   sap: HttpSap,
   env: NodeJS.ProcessEnv = process.env,
 ): express.Express {
@@ -65,6 +86,11 @@ export function createHttpApp(
   });
 
   const xsuaa = boundXsuaa(env);
+  if (xsuaa && !config.redirectUriPatterns) {
+    logger.warn(
+      'Any HTTPS address can register as an MCP client: set ABAP_DEBUGGER_REDIRECT_URI_PATTERNS to the return addresses of your clients.',
+    );
+  }
   // Fails closed: without XSUAA or an API key, setupHttpAuth throws and the server does not start.
   const bearer = setupHttpAuth(
     app,
@@ -89,8 +115,9 @@ export function createHttpApp(
               resourceName: 'ABAP Debugger',
               scopesSupported: [DEBUG_SCOPE],
               requiredScopes: [DEBUG_SCOPE],
-              // Never expire registrations: some MCP clients do not register again on invalid_client.
-              dcrTtlSeconds: 0,
+              // By default registrations never expire: some MCP clients do not register again on invalid_client.
+              dcrTtlSeconds: config.dcrTtlSeconds ?? 0,
+              ...redirectPolicy(config.redirectUriPatterns),
               ...(config.dcrSigningSecret ? { dcrSigningSecret: config.dcrSigningSecret } : {}),
             },
           }
