@@ -36,7 +36,7 @@ import { AdtApiError } from '../adt/errors.js';
 import type { AdtHttpClient } from '../adt/http.js';
 import { isHostRelativeODataPath } from '../adt/odata-path.js';
 import { searchObjects } from '../adt/repository.js';
-import { getSessionUser, isPlausibleSapUser } from '../adt/session-user.js';
+import { getSessionUser, getTicketUser, isPlausibleSapUser } from '../adt/session-user.js';
 import type { SapConnection, ToolContext } from './connection.js';
 import {
   type ArmedBreakpoints,
@@ -253,15 +253,17 @@ export function readDebugRequest(input: DebugInput): DebugRequest {
 /**
  * The SAP user to debug: the session's own logon user, never a caller-supplied one. SAP names it
  * first, inside this very session (systeminformation). Where the release lacks that resource
- * (SAP_BASIS 7.50 and older) only SAP_USER counts, and only behind Basic or cookie authentication,
- * where it IS the logon user. An empty or wrong `requestUser` makes SAP's listener match nothing
+ * (SAP_BASIS 7.50 and older) SAP_USER counts, but only behind Basic or cookie authentication, where
+ * it IS the logon user; without one (principal propagation) the session's reentrance ticket names
+ * the user. An empty or wrong `requestUser` makes SAP's listener match nothing
  * (or someone else's run), so unknown means refuse.
  */
 export async function resolveDebugUser(conn: SapConnection): Promise<string | undefined> {
-  const fromSap = await getSessionUser(conn.http);
-  if (fromSap) return fromSap;
-  const known = (conn.logonUser ?? '').trim().toUpperCase();
-  return isPlausibleSapUser(known) ? known : undefined;
+  const configured = (conn.logonUser ?? '').trim().toUpperCase();
+  const known = isPlausibleSapUser(configured) ? configured : undefined;
+  // The ticket is a credential: asked for only when nothing else can name the user.
+  const fromSap = await getSessionUser(conn.http, known ? undefined : () => getTicketUser(conn.http));
+  return fromSap ?? known;
 }
 
 // ─── Trigger ───────────────────────────────────────────────────────
@@ -912,7 +914,7 @@ async function runCapture(conn: SapConnection, req: DebugRequest, user: string, 
 }
 
 export const UNKNOWN_USER_MESSAGE =
-  "Cannot tell which SAP user this session runs as, and SAP's debugger needs that logon user (requestUser) to catch anything. SAP did not name it (/sap/bc/adt/core/http/systeminformation is missing on SAP_BASIS 7.50 and older); there, set SAP_USER to the logon user (Basic or cookie authentication).";
+  "Cannot tell which SAP user this session runs as, and SAP's debugger needs that logon user (requestUser) to catch anything. SAP did not name it: /sap/bc/adt/core/http/systeminformation is missing on SAP_BASIS 7.50 and older, and /sap/bc/adt/security/reentranceticket gave no ticket that names the user. With Basic or cookie authentication, set SAP_USER to the logon user.";
 
 /** Why the owner of `entry` cannot start a capture or a session while it is active. */
 function ownEntryBusy(entry: DebugEntry): string {

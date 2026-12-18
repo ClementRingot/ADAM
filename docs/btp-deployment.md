@@ -156,8 +156,8 @@ it never logs tokens.
 ## How it behaves on SAP BAIP
 
 - **One SAP user per MCP user.** The debugger debugs the user SAP names for the session
-  (`/sap/bc/adt/core/http/systeminformation`), never a name passed in a call, and each user reaches only
-  their own interactive session.
+  (`/sap/bc/adt/core/http/systeminformation`; on SAP_BASIS 7.50 and older the reentrance ticket SAP issues
+  to it), never a name passed in a call, and each user reaches only their own interactive session.
 - **Interactive sessions** end on `end`, after `ABAP_DEBUGGER_IDLE_SECONDS` without a call, after
   `ABAP_DEBUGGER_SESSION_SECONDS` in all, and when the app stops: Cloud Foundry stops an app with SIGTERM
   and kills it ten seconds later, so the server releases the held programs first. A restage or redeploy

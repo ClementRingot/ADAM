@@ -8,7 +8,7 @@ export interface SapConnection {
   http: AdtHttpClient;
   /**
    * SAP_USER when it IS the logon user (Basic or cookie authentication): the debug user where the
-   * release cannot name the session's user itself (SAP_BASIS 7.50 and older).
+   * release has no systeminformation (SAP_BASIS 7.50 and older). Unset there: the reentrance ticket.
    */
   logonUser?: string;
   /** SAP_BASIS release (SAP_ABAP_RELEASE): picks the ABAP grammar that locates `method` breakpoints. */

@@ -49,7 +49,9 @@ its own certificate authority (`unable to get local issuer certificate`): give N
 with `NODE_EXTRA_CA_CERTS` — see [Configuration](configuration.md#connecting-to-sap).
 
 **"Cannot tell which SAP user this session runs as".** The release lacks
-`/sap/bc/adt/core/http/systeminformation` (SAP_BASIS 7.50 and older): set `SAP_USER` to the logon user.
+`/sap/bc/adt/core/http/systeminformation` (SAP_BASIS 7.50 and older), and
+`/sap/bc/adt/security/reentranceticket` gave no ticket that names the user. With Basic or cookie
+authentication, set `SAP_USER` to the logon user.
 
 **An unassigned field symbol** reads like an empty value; read it where it is assigned.
 
