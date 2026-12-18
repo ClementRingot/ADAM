@@ -48,6 +48,8 @@ Over HTTP:
   ABAP_DEBUGGER_PUBLIC_URL public URL behind a reverse proxy (default: the Cloud Foundry route)
   ABAP_DEBUGGER_ALLOWED_ORIGINS  CORS origins of browser MCP clients
   ABAP_DEBUGGER_DCR_SIGNING_SECRET  32+ characters: keeps MCP client registrations valid across deployments
+  ABAP_DEBUGGER_REDIRECT_URI_PATTERNS  comma-separated return addresses MCP clients may sign in from (default: any HTTPS)
+  ABAP_DEBUGGER_DCR_TTL_SECONDS     lifetime of MCP client registrations (default 0: they never expire)
   ABAP_DEBUGGER_ALLOW_SHARED_USER   true = every MCP user debugs as the one SAP user (SAP_URL, Basic destination)
 `;
 
