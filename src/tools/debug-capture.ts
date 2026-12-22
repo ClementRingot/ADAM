@@ -72,6 +72,8 @@ import {
   MAX_TOTAL_STEPS,
   planCallBudget,
   RELEASE_BUDGET_MS,
+  releaseWait,
+  releaseWarning,
   SETUP_BUDGET_MS,
   timings,
 } from './debug-limits.js';
@@ -470,10 +472,14 @@ export async function inspect(
         const releaser = new DebuggerSession(sessionHttp, identity, {
           deadline: Date.now() + RELEASE_BUDGET_MS,
         });
-        inspection.release = await releaser.release(run.armedIds, inspection.watchpointIds);
+        inspection.release = await releaser.release(run.armedIds, {
+          ...(inspection.watchpointIds ? { watchpointIds: inspection.watchpointIds } : {}),
+          ...releaseWait(run.req),
+        });
       }
-      // A debuggee that could not be released keeps its debugger session; any other ends here.
-      if (attachState === 'none' || inspection.release?.released) {
+      // A debuggee that could not be released keeps its debugger session, and so does one that runs on
+      // while SAP still works on its stepContinue; any other ends here.
+      if (attachState === 'none' || (inspection.release?.released && !inspection.release.unanswered)) {
         await endSession(sessionHttp, { deadline: Date.now() + RELEASE_BUDGET_MS });
       }
     }
@@ -861,11 +867,8 @@ export async function captureResult(run: CaptureRun, caught: Caught, inspection:
   if (!inspection.attached) unsetRunEvents(armed);
   await run.teardown();
   const triggerOutcome = await run.settleTrigger();
-  if (inspection.release && !inspection.release.released) {
-    warnings.push(
-      `The debuggee could not be released (${inspection.release.detail ?? 'unknown'}); it stays suspended until SAP's debugger timeout ends its session.`,
-    );
-  }
+  const unreleased = inspection.release && releaseWarning('the debuggee', inspection.release);
+  if (unreleased) warnings.push(unreleased);
   return textResult(
     toolJson({
       hit: true,

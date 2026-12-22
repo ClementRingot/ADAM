@@ -340,6 +340,23 @@ describe('abap_debug — a hit', () => {
     expect(json).not.toHaveProperty('warnings');
   });
 
+  it('answers soon when the program shows its list after the last stop, and leaves it running', async () => {
+    setDebugTimingsForTests({ releaseAnswerMs: 50 });
+    try {
+      const { calls } = installFakeSap({ hit: true, runByUser: true, sessionUser: 'ADMIN', runsOn: true });
+      const { json } = await debug({ type: 'CLAS', name: 'ZCL_ORDER', line: 9, trigger: 'none' });
+      expect(json).toMatchObject({ hit: true, release: { released: true, via: 'continue', unanswered: true } });
+      expect(json).not.toHaveProperty('warnings');
+      const moves = calls.map((c) => c.query.get('method'));
+      expect(moves.filter((m) => m === 'stepContinue')).toHaveLength(1);
+      expect(moves).not.toContain('terminateDebuggee');
+      // SAP still works on the stepContinue: its debugger session is left to it.
+      expect(named(calls, 'GET', '/sap/bc/adt/core/http/sessions')).toHaveLength(0);
+    } finally {
+      setDebugTimingsForTests({ releaseAnswerMs: 10_000 });
+    }
+  });
+
   it('tells how to run it from SAP GUI when nothing stopped with trigger="none"', async () => {
     installFakeSap({ hit: false, listenerTimesOut: true, sessionUser: 'ADMIN' });
     const { json } = await debug({ type: 'CLAS', name: 'ZCL_ORDER', line: 9, trigger: 'none', timeoutSeconds: 1 });

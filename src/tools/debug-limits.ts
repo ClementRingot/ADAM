@@ -4,6 +4,8 @@
  * the server's ceilings; the counts below are only a safety net.
  */
 
+import type { DebugReleaseResult } from '../adt/debugger.js';
+
 /** Hard caps on the stops recorded in one run (all breakpoints, all hits) and the steps across them —
  *  a safety net: the time and result-size budgets end a capture first. Reaching a cap or a budget
  *  ends the capture, not the program. */
@@ -22,6 +24,24 @@ export const DEFAULT_RESULT_KB = 40;
 
 /** Own budget for the release, so an exhausted inspection can never leave a debuggee suspended. */
 export const RELEASE_BUDGET_MS = 60_000;
+
+/**
+ * How long the release waits for one `stepContinue`. A run the user started may show a list, and SAP
+ * then answers only once the list is left: not worth waiting for. A unit test or an OData GET ends by
+ * itself, and its own answer belongs in the result: until the end of the release's budget.
+ */
+export function releaseWait(req: { trigger: string }): { answerMs?: number } {
+  return req.trigger === 'none' ? { answerMs: timings.releaseAnswerMs } : {};
+}
+
+/** What to tell the user about a program the release did not get going for certain; undefined: it runs on, or ended. */
+export function releaseWarning(program: string, release: DebugReleaseResult): string | undefined {
+  if (release.released) return undefined;
+  const detail = release.detail ?? 'unknown';
+  return release.unanswered
+    ? `It is not certain that ${program} was released (${detail}): it runs on, or waits at a breakpoint until SAP's debugger timeout ends its session.`
+    : `${program.charAt(0).toUpperCase()}${program.slice(1)} could not be released (${detail}); it stays suspended until SAP's debugger timeout ends its session.`;
+}
 
 /** The few cheap requests before the run, such as removing a previous capture's leftovers. */
 export const SETUP_BUDGET_MS = 20_000;
@@ -84,6 +104,8 @@ export const timings = {
   armDelayMs: 1500,
   /** How long the capture still waits for the trigger's own answer after the release. */
   triggerSettleMs: 30_000,
+  /** How long the release waits for SAP's answer once a run the user started goes on. */
+  releaseAnswerMs: 10_000,
   /** A further step or `stepContinue` starts only with this much of the inspection budget left. */
   continueMarginMs: 15_000,
   /** Progress notifications: at most one per interval. */
