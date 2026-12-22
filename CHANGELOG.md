@@ -5,6 +5,12 @@ All notable changes to this project are documented here. Entries are written by
 files each pull request adds (see [docs/RELEASE.md](./docs/RELEASE.md)); the
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.1.1
+
+### Patch Changes
+
+- c711e9e: A program that goes on after its last stop without ending, such as a report that shows its list, is no longer reported as "could not be released". With `trigger: "none"` the capture answers after ten seconds instead of a minute, with `release.unanswered: true`, and a program SAP gave no answer about is never aborted.
+
 ## 1.1.0
 
 ### Minor Changes
