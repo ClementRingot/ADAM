@@ -125,7 +125,7 @@ cf restage abap-debugger-mcp
 Also recommended: let sign-ins return only to the MCP clients you use, in `mta-overrides.mtaext` —
 
 ```yaml
-      ABAP_DEBUGGER_REDIRECT_URI_PATTERNS: "https://claude.ai/api/mcp/auth_callback,http://localhost:*/callback"
+      ABAP_DEBUGGER_REDIRECT_URI_PATTERNS: "https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback,http://localhost:*/callback"
 ```
 
 By default a client with any HTTPS address can register; see the

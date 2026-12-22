@@ -287,8 +287,9 @@ Always the session's own logon user — never a name from the model, a tool argu
    SAP logon ticket, which Eclipse ADT opens its embedded SAP GUI with. It is Base64 with `!` for `+`:
    one byte version (`2`), four characters code page (`4103`, UTF-16LE), then fields of one byte id, two
    bytes length (big-endian) and the value; field `0x01` is the logon user, padded with blanks. Evidence:
-   one ticket in Eclipse's Communication Log of a 7.50 system, over its RFC connection; over HTTP it is
-   still to verify ([live check 10](#9-live-checks-still-owed)). The ticket is a credential: it is asked
+   one ticket in Eclipse's Communication Log of a 7.50 system, over its RFC connection; and live over HTTP
+   on one 7.50 system, through a principal-propagation destination and the Cloud Connector (reported in
+   [pull request 20](https://github.com/ClementRingot/ADAM/pull/20)). The ticket is a credential: it is asked
    for only in this case, read in memory and dropped, never logged, cached or returned. A ticket in a
    code page other than 4102 and 4103 (a non-Unicode system) is not read.
 4. Otherwise the capture is **refused** with an explicit message. Any other failure of the request
@@ -437,8 +438,7 @@ debugger session was routed to the program's server ([§5](#5-reaching-the-debug
    listener; measure on a busy system.
 10. **Session user**: `systeminformation` on 7.58 and 8.16, and under a principal-propagation mapping
     where the identity provider's name differs from the SAP user (the mapped user is expected); the
-    first release that has the resource. On 7.50, whether the reentrance ticket is served over HTTP, also
-    through a principal-propagation destination.
+    first release that has the resource.
 11. **Cloud Connector**: the long poll (`timeoutSeconds` + 30 seconds) through the Connectivity proxy
     and the Cloud Connector's timeouts.
 12. **SAP Cloud ERP Public (SAP S/4HANA Cloud Public Edition)**: external breakpoints and the attach for a developer-extensibility
