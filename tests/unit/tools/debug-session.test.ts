@@ -69,6 +69,23 @@ afterEach(async () => {
 });
 
 describe('abap_debug — interactive sessions', () => {
+  it('ends a session whose program goes on to a list, without aborting it', async () => {
+    setDebugTimingsForTests({ releaseAnswerMs: 50 });
+    try {
+      const { calls } = installFakeSap({ hit: true, runByUser: true, sessionUser: 'ADMIN', runsOn: true });
+      await start({ line: 9, trigger: 'none', runFrom: 'http' });
+      await move({ action: 'wait' });
+      const end = await move({ action: 'end' });
+      expect(end.json).toMatchObject({ ended: true, release: { released: true, unanswered: true } });
+      expect(end.json).not.toHaveProperty('warning');
+      expect(stepCalls(calls, 'terminateDebuggee')).toHaveLength(0);
+      expect(named(calls, 'GET', '/sap/bc/adt/core/http/sessions')).toHaveLength(0);
+      expect(openDebugSessionId()).toBeUndefined();
+    } finally {
+      setDebugTimingsForTests({ releaseAnswerMs: 10_000 });
+    }
+  });
+
   it('stops at the first stop and keeps the program waiting there until the session ends', async () => {
     const { calls } = installFakeSap({ hit: true, acceptLinesFrom: 9 });
     const { json } = await start({ breakpoints: [{ method: 'get_total' }] });

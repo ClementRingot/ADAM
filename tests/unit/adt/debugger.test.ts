@@ -32,7 +32,7 @@ import {
   stopListener,
   syncBreakpoints,
 } from '../../../src/adt/debugger.js';
-import { AdtApiError } from '../../../src/adt/errors.js';
+import { AdtApiError, AdtNetworkError } from '../../../src/adt/errors.js';
 import type { AdtHttpClient } from '../../../src/adt/http.js';
 
 const IDENTITY = { user: 'DEVELOPER', terminalId: 'T1', ideId: 'I1' };
@@ -684,7 +684,7 @@ describe('DebuggerSession', () => {
 
     it('terminates as the last resort when the debuggee keeps stopping', async () => {
       const post = vi.fn().mockResolvedValue(ok('<dbg:step xmlns:dbg="http://www.sap.com/adt/debugger"/>'));
-      const result = await new DebuggerSession(mockHttp({ post }), IDENTITY).release([], [], 2);
+      const result = await new DebuggerSession(mockHttp({ post }), IDENTITY).release([], { maxContinues: 2 });
       expect(result).toEqual({ released: true, via: 'terminate', detail: 'the debuggee kept stopping' });
       expect(post.mock.calls.map((call) => call[0])).toEqual([
         '/sap/bc/adt/debugger/breakpoints',
@@ -692,6 +692,55 @@ describe('DebuggerSession', () => {
         '/sap/bc/adt/debugger?method=stepContinue',
         '/sap/bc/adt/debugger?method=terminateDebuggee',
       ]);
+    });
+
+    describe('when SAP does not answer stepContinue (a report shows its list)', () => {
+      const silent = () =>
+        new AdtNetworkError('timed out', new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
+
+      it('says that the program runs on, and never aborts it', async () => {
+        const post = vi.fn().mockResolvedValueOnce(ok()).mockRejectedValue(silent());
+        const session = new DebuggerSession(mockHttp({ post }), IDENTITY);
+        const result = await session.release(['BP1'], { answerMs: 10_000 });
+        expect(result).toMatchObject({ released: true, via: 'continue', unanswered: true });
+        expect(result.detail).toContain('the program runs on');
+        expect(post.mock.calls.map((call) => call[0])).toEqual([
+          '/sap/bc/adt/debugger/breakpoints',
+          '/sap/bc/adt/debugger?method=stepContinue',
+        ]);
+        expect(post.mock.calls[1]?.[4]).toEqual({ fetchTimeoutMs: 10_000 });
+      });
+
+      it.each([
+        ['a breakpoint', () => mockHttp({ post: vi.fn().mockRejectedValueOnce(new AdtApiError('no', 400, '/x')) }), []],
+        [
+          'a watchpoint',
+          () =>
+            mockHttp({
+              post: vi.fn().mockResolvedValueOnce(ok()),
+              delete: vi.fn().mockRejectedValue(new AdtApiError('no', 400, '/x')),
+            }),
+          ['WP1'],
+        ],
+      ])(
+        'does not claim so when %s may be left in the run, and still never aborts it',
+        async (_, http, watchpoints) => {
+          const client = http();
+          client.post.mockRejectedValue(silent());
+          const result = await new DebuggerSession(client, IDENTITY).release([], { watchpointIds: watchpoints });
+          expect(result).toMatchObject({ released: false, via: 'none', unanswered: true });
+          expect(client.post.mock.calls.some((call) => String(call[0]).includes('terminateDebuggee'))).toBe(false);
+        },
+      );
+
+      it('sends no stepContinue once the time for the release is up: the program still stands', async () => {
+        const post = vi.fn().mockResolvedValue(ok());
+        const session = new DebuggerSession(mockHttp({ post }), IDENTITY, { deadline: Date.now() });
+        const result = await session.release([]);
+        expect(result).not.toHaveProperty('unanswered');
+        expect(result.detail).toContain('the time for the release ran out');
+        expect(post.mock.calls.some((call) => String(call[0]).includes('stepContinue'))).toBe(false);
+      });
     });
 
     it('reports a debuggee it could not release', async () => {

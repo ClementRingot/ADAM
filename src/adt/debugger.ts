@@ -18,7 +18,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { logger } from '../logger.js';
-import { AdtApiError } from './errors.js';
+import { AdtApiError, AdtNetworkError } from './errors.js';
 import type { AdtHttpClient, AdtRequestOptions, AdtResponse } from './http.js';
 import { SAPLB_HEADER } from './routing-headers.js';
 import { ABSENT_STATUSES, SYSTEM_INFORMATION_ACCEPT, SYSTEM_INFORMATION_PATH } from './session-user.js';
@@ -763,7 +763,23 @@ export interface DebugReleaseResult {
   released: boolean;
   /** continue = the program ran on to its end; terminate = SAP aborted the debuggee's session. */
   via: 'continue' | 'terminate' | 'none';
+  /**
+   * SAP did not answer the last `stepContinue` in time: it answers only at the next stop or the end,
+   * and a report that shows its list has not ended. The debugger session still waits for that answer.
+   */
+  unanswered?: true;
   detail?: string;
+}
+
+/** With less time than this, a `stepContinue` is not sent: its silence would say nothing. */
+const MIN_ANSWER_MS = 1000;
+
+/** What `DebuggerSession.release` lets go of, and how long it waits for SAP. */
+export interface DebugReleaseOptions {
+  watchpointIds?: readonly string[];
+  /** The longest one `stepContinue` may wait for its answer (default: until the deadline). */
+  answerMs?: number;
+  maxContinues?: number;
 }
 
 /**
@@ -870,7 +886,7 @@ export class DebuggerSession {
    * `stepRunToLine` takes the target line as `uri` (`…/source/main#start=12`), as abap-adt-api,
    * vscode_abap_remote_fs and vibing-steampunk send it.
    */
-  async step(method: DebugStepMethod, uri?: string): Promise<DebugStepResult> {
+  async step(method: DebugStepMethod, uri?: string, fetchTimeoutMs?: number): Promise<DebugStepResult> {
     const query = new URLSearchParams({ method, ...(uri ? { uri } : {}) }).toString();
     try {
       const resp = await this.http.post(
@@ -878,7 +894,7 @@ export class DebuggerSession {
         undefined,
         undefined,
         { Accept: '*/*' },
-        this.options,
+        fetchTimeoutMs === undefined ? this.options : { ...this.options, fetchTimeoutMs },
       );
       const exception = parseDebuggerException(resp.body);
       if (exception && isEndedSubType(exception.subType)) return { status: 'ended', reason: exception.subType ?? '' };
@@ -939,23 +955,28 @@ export class DebuggerSession {
   /**
    * Let the debuggee run on: drop its watchpoints and the session copies of the capture's breakpoints,
    * then `stepContinue` until SAP reports the debuggee ended. `method=detach` is unknown on 7.58, so
-   * continue is the release; `terminateDebuggee` (aborts the caller's request) is the last resort only.
+   * continue is the release; `terminateDebuggee` (aborts the caller's request) is the last resort only —
+   * never after a `stepContinue` SAP did not answer: the program most likely runs on, and would be killed.
    */
   async release(
     breakpointIds: readonly string[],
-    watchpointIds: readonly string[] = [],
-    maxContinues = 3,
+    { watchpointIds = [], answerMs, maxContinues = 3 }: DebugReleaseOptions = {},
   ): Promise<DebugReleaseResult> {
+    // Whether nothing can stop the run again: only then does silence mean that it runs on.
+    let cleared = true;
     for (const id of watchpointIds) {
       try {
         await this.deleteWatchpoint(id);
       } catch {
         // best-effort: one already gone (its hits spent) answers an error; a live one costs a continue
+        cleared = false;
       }
     }
     try {
       await syncBreakpoints(this.http, this.identity, [], 'debugger', this.options);
     } catch {
+      // The run may hold copies without a known id (statements, exceptions, messages).
+      cleared = false;
       for (const id of breakpointIds) {
         try {
           await deleteBreakpoint(this.http, this.identity, id, 'debugger', this.options);
@@ -966,10 +987,32 @@ export class DebuggerSession {
     }
     let lastFailure = 'the debuggee kept stopping';
     for (let attempt = 0; attempt < maxContinues; attempt++) {
+      const left = (this.options.deadline ?? Number.POSITIVE_INFINITY) - Date.now();
+      if (left < MIN_ANSWER_MS) {
+        lastFailure = 'the time for the release ran out';
+        break;
+      }
+      const sentAt = Date.now();
       try {
-        const outcome = await this.step('stepContinue');
+        const outcome = await this.step('stepContinue', undefined, answerMs);
         if (outcome.status === 'ended') return { released: true, via: 'continue' };
       } catch (err) {
+        if (err instanceof AdtNetworkError && err.isTimeout) {
+          const silence = `SAP did not answer stepContinue within ${Math.max(1, Math.round((Date.now() - sentAt) / 1000))} s`;
+          return cleared
+            ? {
+                released: true,
+                via: 'continue',
+                unanswered: true,
+                detail: `${silence}: the program runs on (a report that shows its list, or a long run) — no breakpoint is left to stop it`,
+              }
+            : {
+                released: false,
+                via: 'none',
+                unanswered: true,
+                detail: `${silence}, and not every breakpoint could be removed from the run`,
+              };
+        }
         lastFailure = `stepContinue failed: ${debuggerErrorText(err)}`;
         break;
       }

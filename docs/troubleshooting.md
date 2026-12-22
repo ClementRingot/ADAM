@@ -63,6 +63,11 @@ issuing it; search the message number in the source (`abap_source` with `grep`) 
 call (default 120 s), after `ABAP_DEBUGGER_SESSION_SECONDS` in all (default 15 min), and when the
 server stops — on SAP BAIP also by a restage or a redeploy. Start a new one.
 
+**`release` says `unanswered: true`.** SAP answers the release only at the program's next stop or its
+end, and a report that shows its list has not ended. With `trigger: "none"` the server waits ten seconds
+for that answer. No breakpoint is left in the run, so the program goes on; nothing is to be done. If not
+every breakpoint could be removed, a warning says so instead: the program may then wait at one.
+
 **"SAP attached in non-exclusive mode".** Every work process the SAP system allows for exclusive
 debugging is taken — by other held programs, Eclipse sessions included (`rdisp/wpdbug_max_no`). In that
 mode each debugger step would commit the program's open database changes, so the capture let the

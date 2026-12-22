@@ -138,7 +138,8 @@ JSON with:
 - `debuggee` — program, line, application server;
 - `stops` — each with `at` (the breakpoint), `stoppedAt` (the position), the call `stack` on a
   breakpoint's first stop, `variables`, and its `steps` or `trace`;
-- `release`, `trigger` (the unit-test summary or HTTP status) and `warnings`.
+- `release` — `released`, and `unanswered: true` where the program runs on beyond the capture, such as a
+  report that shows its list; `trigger` (the unit-test summary or HTTP status) and `warnings`.
 
 Without a stop, the result carries the `reason` (timeout, trigger finished first, conflict) and a `hint`.
 

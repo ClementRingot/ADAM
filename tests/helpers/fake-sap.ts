@@ -211,6 +211,8 @@ export interface FakeSapOptions {
   endsAfterSteps?: number;
   /** The run reaches its breakpoint this long after it started: the long poll answers only then. */
   stopAfterMs?: number;
+  /** The program does not end after its last stop (a report shows its list): `stepContinue` gets no answer. */
+  runsOn?: boolean;
   /** A `stepContinue` that runs on to a further stop answers only this long after it was sent. */
   continueAfterMs?: number;
 }
@@ -637,6 +639,11 @@ export function installFakeSap(mockFetch: Mock, options: FakeSapOptions = {}) {
           }
           released();
           stoppedOn = undefined;
+          // As fetch does: an aborted request rejects with the signal's reason (a TimeoutError here).
+          if (options.runsOn)
+            return new Promise((_, reject) => {
+              init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true });
+            });
           return mockResponse(400, ENDED);
         case 'getChildVariables': {
           const parents = [...body.matchAll(/<PARENT_ID>([^<]+)<\/PARENT_ID>/g)].map((m) => m[1] as string);

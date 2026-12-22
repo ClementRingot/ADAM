@@ -139,7 +139,7 @@ Every call below runs on **one stateful session**, on the server where the progr
 | Step | `POST /sap/bc/adt/debugger?method=stepInto` — likewise `stepOver`, `stepReturn`, `stepContinue`, `stepRunToLine` (with `uri=<source URI>#start=<line>`) and `terminateDebuggee` | `<dbg:step isSteppingPossible …>`, optionally with `<reachedBreakpoints>`. `stepContinue` answering 200 means stopped again at the next breakpoint, still attached; the exception `debuggeeEnded` or `noSessionAttached` means the program ran to its end (S). `stepRunToLine` takes the target line as `uri` (A, V, S; live: it runs to the line). |
 | Session breakpoints | `POST /sap/bc/adt/debugger/breakpoints` with `scope="debugger"`, or `DELETE …/breakpoints/{id}?scope=debugger&…`, on the attached session | The attached run keeps its own copies of the breakpoints, apart from the external ones (V syncs and deletes `scope=debugger` copies on each attached thread). The server deletes one copy to retire a breakpoint whose `hits` are spent, and clears them all before the release. |
 | Watchpoints | `POST /sap/bc/adt/debugger/watchpoints?variableName=…&condition=…&active=true`, `DELETE …/watchpoints/{id}`, on the attached session (A) | `<watchpoints><watchpoint id variableName kind active expired procedure>` with `condition`, `oldValue`, `currentValue` texts (A). Set where the run stands, for a variable visible there; the run then stops where it changes. No request lists a run's watchpoints. The server tells a watchpoint's stop by the id in `reachedBreakpoints`, else by the watched value that changed, and deletes every watchpoint before the release — a live one would stop the releasing `stepContinue`. Not yet observed live. |
-| Release | `stepContinue` until `debuggeeEnded` | `method=detach` is unknown on 7.58 (400 "Unknown method") (S); V releases the same way. `terminateDebuggee` aborts the program and its caller's request: the server sends it when an interactive session ends with `terminate: true`, and as the last resort when three continues do not end the run. |
+| Release | `stepContinue` until `debuggeeEnded` | `method=detach` is unknown on 7.58 (400 "Unknown method") (S); V releases the same way. `terminateDebuggee` aborts the program and its caller's request: the server sends it when an interactive session ends with `terminate: true`, and as the last resort when three continues do not end the run. A `stepContinue` without an answer is not one: SAP answers at the next stop or the end, and a report that shows its list has not ended (live, 7.50, [issue 21](https://github.com/ClementRingot/ADAM/issues/21)). The program then runs on, `terminateDebuggee` would kill it, and the server sends neither that nor the close of the debugger session, which still works on the `stepContinue`. |
 
 **Accept headers.** Naming a concrete media type makes ADT answer **404 "No suitable resource found"**
 on releases whose resource produces only its own vendor type — that is how 7.50's stack first looked
@@ -302,7 +302,7 @@ When SAP's answer and `SAP_USER` differ, SAP's answer wins: it is the user the d
 | Release | Notes |
 |---|---|
 | 7.50 | No `/debugger/stack` resource: the dispatcher's `getStack` instead (S, live). No `systeminformation`: `SAP_USER` or the reentrance ticket names the user ([§6](#6-who-is-debugged)). No close-session resource: a stateless request on the context. The ADT HTTP handler does not route requests to another application server (R): with several servers, the attach succeeds only where the session landed on the program's. |
-| 7.50 and older | ADT does not natively keep a stateful session (`X-sap-adt-sessiontype: stateful`) without the `abapfs_extensions` enhancement; expect `noSessionAttached` after the attach — to verify. |
+| 7.50 and older | ADT was said not to keep a stateful session (`X-sap-adt-sessiontype: stateful`) without the `abapfs_extensions` enhancement. On one 7.50 system without it, the attach holds: captures and interactive sessions work (live, reported in [pull request 25](https://github.com/ClementRingot/ADAM/pull/25)). Older releases: not verified; without that support, expect `noSessionAttached` after the attach. |
 | 7.58 | `method=detach` is unknown; line, statement, exception and message breakpoints accepted (S, live). |
 | 8.16 | The ADT HTTP handler routes a request to the server `X-sap-adt-server-instance` names, and answers `sap-adt-saplb: fetch` (R). |
 | SAP BAIP, ABAP Environment | The same resources as on-premise. Several application servers (pods): the debugger session is routed to the program's ([§5](#5-reaching-the-debuggees-application-server); the handler routes, R). `systeminformation` names the internal `CB99…` user (L). |
@@ -422,8 +422,8 @@ debugger session was routed to the program's server ([§5](#5-reaching-the-debug
 
 1. **On-premise 7.58 and 8.16**: `trigger: "unittest"` on a class with a line breakpoint — a stop, the
    stack's top on the line, the locals; record the `@ROOT` scope names (`CHILD_NAME`).
-2. **7.50**: the same; the stack's dispatcher fallback, and whether the attach holds without
-   `abapfs_extensions` ([§7](#7-per-release-notes)).
+2. **7.50**: the same; the stack's dispatcher fallback. The attach holds without
+   `abapfs_extensions` ([§7](#7-per-release-notes)); older releases are open.
 3. **`trigger: "http"`** on-premise, against an OData V4 RAP service with a breakpoint in the behavior
    pool.
 4. **Conflict**: Eclipse debugging the same user — refused with SAP's conflict text.
@@ -460,7 +460,10 @@ debugger session was routed to the program's server ([§5](#5-reaching-the-debug
     (a refusal expected).
 19. **A move that outlasts its call**: a `continue` the client's call no longer waits for, then
     `end` — whether SAP lets the release through while the first `stepContinue` still waits on the
-    same stateful session.
+    same stateful session. Likewise, whether the session can be closed while the release's `stepContinue`
+    waits on a program that shows its list. Left open there, it did no harm on 7.50: the list stayed, no
+    breakpoint or listener was left, and the next capture for the user worked, the first list still open
+    ([pull request 25](https://github.com/ClementRingot/ADAM/pull/25)).
 20. **Watchpoints**: the create answer's shape, the `kind` SAP names in `reachedBreakpoints` at a
     watchpoint's stop, how it refuses a variable not visible where the run stands, whether a
     watchpoint on a local stops in other frames, and the condition's semantics (after the change).

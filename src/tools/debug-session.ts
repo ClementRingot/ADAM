@@ -47,6 +47,8 @@ import {
   MAX_TOTAL_STEPS,
   planCallBudget,
   RELEASE_BUDGET_MS,
+  releaseWait,
+  releaseWarning,
 } from './debug-limits.js';
 import { type DebugEntry, entryOf, LOCAL_OWNER, nextDebugId, ownerOf, setEntry } from './debug-registry.js';
 import type { DebugSessionInput } from './debug-session-input.js';
@@ -508,30 +510,29 @@ class InteractiveSession implements DebugEntry {
         const releaser = new DebuggerSession(this.sessionHttp, this.run.identity, {
           deadline: Date.now() + RELEASE_BUDGET_MS,
         });
-        const watchpoints = this.inspection.watchpointIds ?? [];
+        const wait = { watchpointIds: this.inspection.watchpointIds ?? [], ...releaseWait(this.run.req) };
         if (terminate) {
           try {
             await releaser.step('terminateDebuggee');
             outcome = { released: true, via: 'terminate' };
           } catch {
-            outcome = await releaser.release(this.run.armedIds, watchpoints);
+            outcome = await releaser.release(this.run.armedIds, wait);
           }
         } else {
-          outcome = await releaser.release(this.run.armedIds, watchpoints);
+          outcome = await releaser.release(this.run.armedIds, wait);
         }
       }
-      // A program that could not be released keeps its debugger session; any other ends here.
-      if (outcome.released) await endSession(this.sessionHttp, { deadline: Date.now() + RELEASE_BUDGET_MS });
+      // A program that could not be released keeps its debugger session, and so does one that runs on
+      // while SAP still works on its stepContinue; any other ends here.
+      if (outcome.released && !outcome.unanswered)
+        await endSession(this.sessionHttp, { deadline: Date.now() + RELEASE_BUDGET_MS });
       const trigger = await this.run.settleTrigger();
+      const warning = releaseWarning('the program', outcome);
       summary = {
         ended: true,
         reason,
         release: outcome,
-        ...(outcome.released
-          ? {}
-          : {
-              warning: `The program could not be released (${outcome.detail ?? 'unknown'}); it stays suspended until SAP's debugger timeout ends its session.`,
-            }),
+        ...(warning ? { warning } : {}),
         breakpoints: breakpointsWithHits(this.caught.armed, this.inspection.hits),
         ...(this.inspection.watchpoints ? { watchpoints: this.inspection.watchpoints } : {}),
         stops: this.inspection.stops.length,
