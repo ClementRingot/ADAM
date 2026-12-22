@@ -302,7 +302,7 @@ When SAP's answer and `SAP_USER` differ, SAP's answer wins: it is the user the d
 | Release | Notes |
 |---|---|
 | 7.50 | No `/debugger/stack` resource: the dispatcher's `getStack` instead (S, live). No `systeminformation`: `SAP_USER` or the reentrance ticket names the user ([§6](#6-who-is-debugged)). No close-session resource: a stateless request on the context. The ADT HTTP handler does not route requests to another application server (R): with several servers, the attach succeeds only where the session landed on the program's. |
-| 7.50 and older | ADT does not natively keep a stateful session (`X-sap-adt-sessiontype: stateful`) without the `abapfs_extensions` enhancement; expect `noSessionAttached` after the attach — to verify. |
+| 7.50 and older | ADT was said not to keep a stateful session (`X-sap-adt-sessiontype: stateful`) without the `abapfs_extensions` enhancement. On one 7.50 system without it, the attach holds: captures and interactive sessions work (live, reported in [pull request 25](https://github.com/ClementRingot/ADAM/pull/25)). Older releases: not verified; without that support, expect `noSessionAttached` after the attach. |
 | 7.58 | `method=detach` is unknown; line, statement, exception and message breakpoints accepted (S, live). |
 | 8.16 | The ADT HTTP handler routes a request to the server `X-sap-adt-server-instance` names, and answers `sap-adt-saplb: fetch` (R). |
 | SAP BAIP, ABAP Environment | The same resources as on-premise. Several application servers (pods): the debugger session is routed to the program's ([§5](#5-reaching-the-debuggees-application-server); the handler routes, R). `systeminformation` names the internal `CB99…` user (L). |
@@ -422,8 +422,8 @@ debugger session was routed to the program's server ([§5](#5-reaching-the-debug
 
 1. **On-premise 7.58 and 8.16**: `trigger: "unittest"` on a class with a line breakpoint — a stop, the
    stack's top on the line, the locals; record the `@ROOT` scope names (`CHILD_NAME`).
-2. **7.50**: the same; the stack's dispatcher fallback, and whether the attach holds without
-   `abapfs_extensions` ([§7](#7-per-release-notes)).
+2. **7.50**: the same; the stack's dispatcher fallback. The attach holds without
+   `abapfs_extensions` ([§7](#7-per-release-notes)); older releases are open.
 3. **`trigger: "http"`** on-premise, against an OData V4 RAP service with a breakpoint in the behavior
    pool.
 4. **Conflict**: Eclipse debugging the same user — refused with SAP's conflict text.
@@ -461,7 +461,9 @@ debugger session was routed to the program's server ([§5](#5-reaching-the-debug
 19. **A move that outlasts its call**: a `continue` the client's call no longer waits for, then
     `end` — whether SAP lets the release through while the first `stepContinue` still waits on the
     same stateful session. Likewise, whether the session can be closed while the release's `stepContinue`
-    waits on a program that shows its list, and what giving up on that request does on SAP.
+    waits on a program that shows its list. Left open there, it did no harm on 7.50: the list stayed, no
+    breakpoint or listener was left, and the next capture for the user worked, the first list still open
+    ([pull request 25](https://github.com/ClementRingot/ADAM/pull/25)).
 20. **Watchpoints**: the create answer's shape, the `kind` SAP names in `reachedBreakpoints` at a
     watchpoint's stop, how it refuses a variable not visible where the run stands, whether a
     watchpoint on a local stops in other frames, and the condition's semantics (after the change).
