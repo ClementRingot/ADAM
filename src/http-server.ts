@@ -14,6 +14,7 @@ import {
   matchesRedirectPattern,
   resolveAppUrl,
   setupHttpAuth,
+  XSUAA_DEFAULT_REDIRECT_URI_PATTERNS,
   XSUAA_DEFAULT_REDIRECT_URIS,
 } from '@arc-mcp/xsuaa-auth';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -58,12 +59,21 @@ function boundXsuaa(env: NodeJS.ProcessEnv) {
   return loadXsuaaCredentials(env);
 }
 
+/** Where anybody with an SAP BAIP account can host an application: never a return address by default. */
+const SHARED_BTP_DOMAIN = '.hana.ondemand.com/';
+
 /**
  * Where a sign-in may return to. The library checks clients that register themselves and the
  * pre-registered XSUAA client against separate lists, so the one allowlist has to set them all.
  */
 function redirectPolicy(patterns: string[] | undefined) {
-  if (!patterns) return {};
+  if (!patterns) {
+    return {
+      redirectUriPatterns: XSUAA_DEFAULT_REDIRECT_URI_PATTERNS.filter(
+        (pattern) => !pattern.includes(SHARED_BTP_DOMAIN),
+      ),
+    };
+  }
   return {
     dcrRedirectUriPatterns: patterns,
     redirectUriPatterns: patterns,
