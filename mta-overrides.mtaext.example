@@ -31,7 +31,7 @@ modules:
 
       # Return addresses MCP clients may sign in from (default: any HTTPS address), and how long
       # their registrations last (default 0: forever). See docs/configuration.md.
-      # ABAP_DEBUGGER_REDIRECT_URI_PATTERNS: "https://claude.ai/api/mcp/auth_callback,http://localhost:*/callback"
+      # ABAP_DEBUGGER_REDIRECT_URI_PATTERNS: "https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback,http://localhost:*/callback"
       # ABAP_DEBUGGER_DCR_TTL_SECONDS: "86400"
 
       # Bounds: ceilings a call may ask for, and how long an interactive session may last.

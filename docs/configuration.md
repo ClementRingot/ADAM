@@ -110,10 +110,10 @@ sign-in in the browser, but by default the approved sign-in may return to any HT
 
 | Client | Patterns |
 |---|---|
-| Claude Desktop, claude.ai | `https://claude.ai/api/mcp/auth_callback` |
+| Claude Desktop, claude.ai | `https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback` (Anthropic may move to it) |
 | Claude Code | `http://localhost:*/callback` |
 | VS Code | `https://vscode.dev/redirect`, `https://insiders.vscode.dev/redirect`, `http://127.0.0.1/**`, `http://127.0.0.1:*/**` |
-| Cursor | `cursor://anysphere.cursor-mcp/**` |
+| Cursor | `cursor://anysphere.cursor-mcp/**`, `https://www.cursor.com/agents/mcp/oauth/callback`, `http://localhost:8787/callback` (it registers all three at once) |
 
 - `*` stays within a path segment, `**` crosses segments. In the host, only a leading `*.` before a
   domain and the port `*` are accepted. Avoid wildcards on shared domains such as
