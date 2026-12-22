@@ -22,6 +22,7 @@ import {
   named,
   REPORT,
 } from '../../helpers/fake-sap.js';
+import { ticketFor } from '../../helpers/ticket.js';
 
 const mockFetch = vi.hoisted(() => vi.fn());
 vi.mock('undici', async (importOriginal) => ({
@@ -1388,7 +1389,46 @@ describe('abap_debug — whose run is caught', () => {
     const { result, text } = await debug({ type: 'CLAS', name: 'ZCL_ORDER', line: 9 }, tokenConnection());
     expect(result.isError).toBe(true);
     expect(text).toContain('Cannot tell which SAP user this session runs as');
-    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(['GET /sap/bc/adt/core/http/systeminformation']);
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+      'GET /sap/bc/adt/core/http/systeminformation',
+      'GET /sap/bc/adt/security/reentranceticket',
+    ]);
+  });
+
+  it('debugs the user of the reentrance ticket where the release lacks systeminformation', async () => {
+    const ticket = ticketFor('DEVELOPER');
+    const written: string[] = [];
+    vi.stubEnv('ABAP_DEBUGGER_LOG_LEVEL', 'debug');
+    const stderr = vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+      written.push(String(chunk));
+      return true;
+    });
+    try {
+      const { calls } = installFakeSap({ hit: false, reentranceTicket: ticket });
+      const { result, json, text } = await debug({ type: 'CLAS', name: 'ZCL_ORDER', line: 9 }, tokenConnection());
+      expect(result.isError).toBeFalsy();
+      expect(json?.user).toBe('DEVELOPER');
+      expect(named(calls, 'POST', '/sap/bc/adt/debugger/breakpoints')[0]?.body).toContain('requestUser="DEVELOPER"');
+      expect(named(calls, 'POST', '/sap/bc/adt/debugger/listeners')[0]?.query.get('requestUser')).toBe('DEVELOPER');
+      // The ticket is a credential: it reaches neither the model, nor the log, nor another request.
+      expect(text).not.toContain(ticket);
+      expect(written.join('')).toContain('[abap-debugger]');
+      expect(written.join('')).not.toContain(ticket);
+      expect(JSON.stringify(calls.map((c) => ({ ...c, query: c.query.toString() })))).not.toContain(ticket);
+    } finally {
+      stderr.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('refuses when the ticket names no plausible user, without showing the ticket', async () => {
+    const ticket = ticketFor('A B');
+    const { calls } = installFakeSap({ reentranceTicket: ticket });
+    const { result, text } = await debug({ type: 'CLAS', name: 'ZCL_ORDER', line: 9 }, tokenConnection());
+    expect(result.isError).toBe(true);
+    expect(text).toContain('Cannot tell which SAP user this session runs as');
+    expect(text).not.toContain(ticket);
+    expect(named(calls, 'POST', '/sap/bc/adt/debugger/listeners')).toHaveLength(0);
   });
 
   it("prefers SAP's answer over the configured SAP_USER", async () => {
@@ -1404,6 +1444,8 @@ describe('abap_debug — whose run is caught', () => {
     expect(json?.user).toBe('ADMIN');
     // The stateless "who am I" finds no resource — and nothing else asks: no session is probed ahead of the run.
     expect(named(calls, 'GET', '/sap/bc/adt/core/http/systeminformation').map((c) => c.stateful)).toEqual([false]);
+    // No ticket is asked for where SAP_USER already names the user.
+    expect(named(calls, 'GET', '/sap/bc/adt/security/reentranceticket')).toHaveLength(0);
   });
 });
 
@@ -1414,7 +1456,10 @@ describe('abap_debug — gates and input', () => {
     const { result, text } = await debug({ type: 'CLAS', name: 'ZCL_ORDER', line: 9 }, conn);
     expect(result.isError).toBe(true);
     expect(text).toContain('Cannot tell which SAP user this session runs as');
-    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(['GET /sap/bc/adt/core/http/systeminformation']);
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+      'GET /sap/bc/adt/core/http/systeminformation',
+      'GET /sap/bc/adt/security/reentranceticket',
+    ]);
   });
 
   it('validates the breakpoint and refuses unknown parameters', async () => {
