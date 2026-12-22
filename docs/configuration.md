@@ -121,6 +121,9 @@ sign-in in the browser, but by default the approved sign-in may return to any HT
 - **All** addresses a client registers must match, or its registration is refused; the log then names
   the host of the refused address.
 - The list also applies to clients that registered before, and to the XSUAA client itself.
+- Without the setting, a client that uses the XSUAA client ID directly instead of registering may return
+  only to `localhost` and known MCP clients, not to applications under `*.hana.ondemand.com`. If yours
+  runs there, list its exact address, along with those of your other clients.
 - A value the server cannot use, or an empty one, stops it at startup rather than lifting the restriction.
 
 `ABAP_DEBUGGER_DCR_TTL_SECONDS` makes registrations expire, counted from the registration, those made

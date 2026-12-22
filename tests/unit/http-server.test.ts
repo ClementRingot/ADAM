@@ -261,9 +261,25 @@ describe('the OAuth sign-in of MCP clients', () => {
     expect(await authorize(restricted, XSUAA_CLIENT, shared)).toBe(400);
     // One of the library's built-in addresses, not on the list.
     expect(await authorize(restricted, XSUAA_CLIENT, inspector)).toBe(400);
-    const open = await restart({});
-    expect(await authorize(open, XSUAA_CLIENT, shared)).toBe(200);
-    expect(await authorize(open, XSUAA_CLIENT, inspector)).toBe(200);
+  });
+
+  it('never returns the pre-registered XSUAA client to the shared SAP BAIP domain unless told to', async () => {
+    const shared = 'https://my-client.cfapps.eu10.hana.ondemand.com/cb';
+    const open = await serveXsuaa();
+    expect(await authorize(open, XSUAA_CLIENT, shared)).toBe(400);
+    // The library's other addresses still work: MCP Inspector, Claude, Cursor, Copilot Studio.
+    for (const uri of [
+      'http://localhost:6274/oauth/callback',
+      CLAUDE,
+      'cursor://anysphere.cursor-mcp/oauth/callback',
+      'https://global.consent.azure-apim.net/redirect/my-connector',
+    ]) {
+      expect(await authorize(open, XSUAA_CLIENT, uri), uri).toBe(200);
+    }
+    // Clients that register themselves are not concerned.
+    expect(await authorize(open, await clientId(await register(open, shared)), shared)).toBe(200);
+    const named = await restart({ redirectUriPatterns: [shared] });
+    expect(await authorize(named, XSUAA_CLIENT, shared)).toBe(200);
   });
 
   it('applies the list to clients that registered before it, and warns while there is none', async () => {
