@@ -5,6 +5,18 @@ All notable changes to this project are documented here. Entries are written by
 files each pull request adds (see [docs/RELEASE.md](./docs/RELEASE.md)); the
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.1.0
+
+### Minor Changes
+
+- 463f641: Over HTTP with XSUAA, `ABAP_DEBUGGER_REDIRECT_URI_PATTERNS` limits the return addresses MCP clients may sign in from, and `ABAP_DEBUGGER_DCR_TTL_SECONDS` makes their registrations expire. Both are optional: unset, sign-in works as before, and the server logs a warning that any HTTPS address can register.
+- ab59b49: SAP_BASIS 7.50 and older with principal propagation: where SAP has no `systeminformation` resource and no `SAP_USER` is set, the debugger takes the session's logon user from the reentrance ticket SAP issues to that session, instead of refusing every capture. The ticket is read in memory and dropped, never logged or returned.
+- 519340a: Over HTTP with XSUAA, a client that uses the XSUAA client ID directly may no longer return to any application under `*.hana.ondemand.com`, a domain every SAP BAIP account can host on. If your client runs there, list its exact address in `ABAP_DEBUGGER_REDIRECT_URI_PATTERNS`, along with those of your other clients. Clients that register themselves are not concerned.
+
+### Patch Changes
+
+- d59ea30: SAP product names: SAP BTP is now SAP BAIP (SAP Business AI Platform), SAP S/4HANA Cloud Public and Private Edition are SAP Cloud ERP Public and SAP Cloud ERP Private, SAP S/4HANA on-premise is SAP ERP, in the tool descriptions, messages and documentation.
+
 ## 1.0.1
 
 ### Patch Changes
