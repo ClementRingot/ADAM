@@ -98,7 +98,34 @@ lists the values the MTA sets on SAP BAIP.
 | `ABAP_DEBUGGER_PORT`, `ABAP_DEBUGGER_HOST` | Port (default `8080`; `PORT` on Cloud Foundry) and bind address (default `127.0.0.1`; `0.0.0.0` on Cloud Foundry) |
 | `ABAP_DEBUGGER_PUBLIC_URL` | Public URL for the OAuth metadata behind a reverse proxy (default: the Cloud Foundry route) |
 | `ABAP_DEBUGGER_DCR_SIGNING_SECRET` | 32+ characters: keeps the MCP clients' OAuth registrations valid across deployments |
+| `ABAP_DEBUGGER_REDIRECT_URI_PATTERNS` | Comma-separated return addresses MCP clients may sign in from; every other one is refused (default: any HTTPS address, `localhost` and known app schemes) — see [below](#return-addresses-of-mcp-clients) |
+| `ABAP_DEBUGGER_DCR_TTL_SECONDS` | Lifetime of an MCP client's OAuth registration (600-7776000; default `0`: it never expires) |
 | `ABAP_DEBUGGER_ALLOWED_ORIGINS` | CORS origins of browser MCP clients |
+
+### Return addresses of MCP clients
+
+With XSUAA, anyone who reaches the server can register an MCP client. The user still has to approve each
+sign-in in the browser, but by default the approved sign-in may return to any HTTPS address.
+`ABAP_DEBUGGER_REDIRECT_URI_PATTERNS` limits it to the clients you use:
+
+| Client | Patterns |
+|---|---|
+| Claude Desktop, claude.ai | `https://claude.ai/api/mcp/auth_callback` |
+| Claude Code | `http://localhost:*/callback` |
+| VS Code | `https://vscode.dev/redirect`, `https://insiders.vscode.dev/redirect`, `http://127.0.0.1/**`, `http://127.0.0.1:*/**` |
+| Cursor | `cursor://anysphere.cursor-mcp/**` |
+
+- `*` stays within a path segment, `**` crosses segments. In the host, only a leading `*.` before a
+  domain and the port `*` are accepted. Avoid wildcards on shared domains such as
+  `*.hana.ondemand.com`: anybody with an SAP BAIP account can host an application there.
+- **All** addresses a client registers must match, or its registration is refused; the log then names
+  the host of the refused address.
+- The list also applies to clients that registered before, and to the XSUAA client itself.
+- A value the server cannot use, or an empty one, stops it at startup rather than lifting the restriction.
+
+`ABAP_DEBUGGER_DCR_TTL_SECONDS` makes registrations expire, counted from the registration, those made
+before included. The client then has to register and sign in again; some clients do not do so by
+themselves and must be connected anew. Neither setting revokes access tokens already issued.
 
 ## Command line
 

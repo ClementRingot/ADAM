@@ -241,6 +241,10 @@ export interface HttpConfig {
   allowedOrigins: string[];
   /** Keeps OAuth client registrations valid across deployments (else XSUAA's client secret signs them). */
   dcrSigningSecret?: string;
+  /** The only return addresses a sign-in may use (globs); unset: the defaults of @arc-mcp/xsuaa-auth. */
+  redirectUriPatterns?: string[];
+  /** Lifetime of an MCP client's OAuth registration; 0: it never expires. */
+  dcrTtlSeconds: number;
   /** Accept one SAP identity for every MCP user (a Basic destination, or SAP_USER). */
   allowSharedUser: boolean;
   /** SAP_BTP_DESTINATION: the system, and how each user logs on to it. */
@@ -252,6 +256,31 @@ const list = (text: string | undefined): string[] =>
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean);
+
+/** Schemes that run or read something in the browser instead of returning to an MCP client. */
+const UNSAFE_SCHEMES = new Set(['javascript', 'vbscript', 'data', 'blob', 'file', 'ftp']);
+
+/**
+ * Whether a return address pattern names its host. `*` stays within a segment and `**` crosses them,
+ * so a wildcard in the host could match an address of anybody (`https://**.example.com/cb` matches
+ * `https://evil.test/x.example.com/cb`): only a leading `*.` before a domain, and any port, are safe.
+ */
+function isRedirectPattern(pattern: string): boolean {
+  const parts = /^([a-z][a-z0-9+.-]*):\/\/([^/?#@\\\s]+)(\/[^#\\\s]*)?$/i.exec(pattern);
+  if (!parts) return false;
+  const scheme = (parts[1] ?? '').toLowerCase();
+  const host = parts[2] ?? '';
+  const hasPath = parts[3] !== undefined;
+  if (scheme === 'https') {
+    return hasPath && /^(\*\.[a-z0-9-]+\.)?[a-z0-9-]+(\.[a-z0-9-]+)*(:(\d+|\*))?$/i.test(host);
+  }
+  // Plain HTTP never leaves the user's machine.
+  if (scheme === 'http') return hasPath && /^(localhost|127\.0\.0\.1|\[::1\])(:(\d+|\*))?$/i.test(host);
+  return !UNSAFE_SCHEMES.has(scheme) && !host.includes('*');
+}
+
+const DCR_TTL_MIN = 600; // a sign-in may take ten minutes
+const DCR_TTL_MAX = 7_776_000; // 90 days
 
 export function loadHttpConfig(env: NodeJS.ProcessEnv = process.env): { http?: HttpConfig; problems: string[] } {
   const problems: string[] = [];
@@ -279,6 +308,27 @@ export function loadHttpConfig(env: NodeJS.ProcessEnv = process.env): { http?: H
   if (dcrSigningSecret && dcrSigningSecret.length < 32) {
     problems.push('ABAP_DEBUGGER_DCR_SIGNING_SECRET must be at least 32 characters.');
   }
+  // Restrictions fail closed: a value that restricts nothing is an error, never the open default.
+  const redirectUriPatterns =
+    env.ABAP_DEBUGGER_REDIRECT_URI_PATTERNS === undefined ? undefined : list(env.ABAP_DEBUGGER_REDIRECT_URI_PATTERNS);
+  if (redirectUriPatterns?.length === 0) {
+    problems.push(
+      'ABAP_DEBUGGER_REDIRECT_URI_PATTERNS is set but names no address: list the return addresses of your MCP clients, or remove it.',
+    );
+  }
+  for (const pattern of redirectUriPatterns ?? []) {
+    if (isRedirectPattern(pattern)) continue;
+    problems.push(
+      `ABAP_DEBUGGER_REDIRECT_URI_PATTERNS: "${pattern}" must be https://<host>/<path>, http://localhost:<port>/<path> (or 127.0.0.1, [::1]) or <app scheme>://<host>/<path>; in the host, only a leading "*." before a domain and the port "*" may be wildcards.`,
+    );
+  }
+  const ttlText = env.ABAP_DEBUGGER_DCR_TTL_SECONDS?.trim();
+  const dcrTtlSeconds = ttlText === undefined ? 0 : /^\d+$/.test(ttlText) ? Number(ttlText) : Number.NaN;
+  if (dcrTtlSeconds !== 0 && !(dcrTtlSeconds >= DCR_TTL_MIN && dcrTtlSeconds <= DCR_TTL_MAX)) {
+    problems.push(
+      `ABAP_DEBUGGER_DCR_TTL_SECONDS must be 0 (never expire) or a whole number from ${DCR_TTL_MIN} to ${DCR_TTL_MAX} (got "${ttlText}").`,
+    );
+  }
   if (problems.length > 0) return { problems };
   const btpDestination = value(env, 'SAP_BTP_DESTINATION');
   return {
@@ -290,6 +340,8 @@ export function loadHttpConfig(env: NodeJS.ProcessEnv = process.env): { http?: H
       apiKeys,
       allowedOrigins: list(env.ABAP_DEBUGGER_ALLOWED_ORIGINS),
       ...(dcrSigningSecret ? { dcrSigningSecret } : {}),
+      ...(redirectUriPatterns ? { redirectUriPatterns } : {}),
+      dcrTtlSeconds,
       allowSharedUser: flag(env, 'ABAP_DEBUGGER_ALLOW_SHARED_USER'),
       ...(btpDestination ? { btpDestination } : {}),
     },

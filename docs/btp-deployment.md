@@ -122,6 +122,15 @@ cf set-env abap-debugger-mcp ABAP_DEBUGGER_DCR_SIGNING_SECRET "$(openssl rand -h
 cf restage abap-debugger-mcp
 ```
 
+Also recommended: let sign-ins return only to the MCP clients you use, in `mta-overrides.mtaext` —
+
+```yaml
+      ABAP_DEBUGGER_REDIRECT_URI_PATTERNS: "https://claude.ai/api/mcp/auth_callback,http://localhost:*/callback"
+```
+
+By default a client with any HTTPS address can register; see the
+[patterns per client](configuration.md#return-addresses-of-mcp-clients).
+
 ## 3. Give users the role
 
 **Security → Role Collections → ABAP Debugger (\<space\>)** → add the users (or a group of your
@@ -189,6 +198,8 @@ override a property, never remove one).
 | `ABAP_DEBUGGER_CALL_SECONDS` | `50` | A call answers within this time; longer work goes on in the background |
 | `ABAP_DEBUGGER_MAX_CAPTURES`, `ABAP_DEBUGGER_MAX_SESSIONS` | `4`, `4` | Captures and sessions at once on the server |
 | `ABAP_DEBUGGER_DCR_SIGNING_SECRET` | XSUAA client secret | Signs the MCP clients' registrations (set with `cf set-env`) |
+| `ABAP_DEBUGGER_REDIRECT_URI_PATTERNS` | — (any HTTPS address) | Return addresses MCP clients may sign in from |
+| `ABAP_DEBUGGER_DCR_TTL_SECONDS` | `0` (never) | Lifetime of the MCP clients' registrations |
 | `ABAP_DEBUGGER_API_KEYS` | — | Comma-separated API keys (20+ characters), besides XSUAA |
 | `ABAP_DEBUGGER_ALLOWED_ORIGINS` | — | CORS origins of browser MCP clients |
 | `ABAP_DEBUGGER_PUBLIC_URL` | the CF route | Public URL behind a reverse proxy (e.g. SAP API Management) |
