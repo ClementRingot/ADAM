@@ -5,6 +5,12 @@ All notable changes to this project are documented here. Entries are written by
 files each pull request adds (see [docs/RELEASE.md](./docs/RELEASE.md)); the
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.1.2
+
+### Patch Changes
+
+- 39d6ffa: Update runtime dependencies: `@abaplint/core` 2.120.155, `@arc-mcp/xsuaa-auth` 1.2.4 (an MCP client may come back to its registered loopback address on another port; principal propagation no longer makes an extra token request), `@modelcontextprotocol/sdk` 1.32.3, `fast-xml-parser` 5.12.2 and `undici` 8.14.1. Security fixes in transitive packages: `node-forge`, `cross-spawn`, `hono`, `axios` and `semver`.
+
 ## 1.1.1
 
 ### Patch Changes
