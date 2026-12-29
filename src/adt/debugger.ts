@@ -332,9 +332,7 @@ export function parseDebuggee(xml: string): Debuggee | undefined {
 }
 
 export type DebugListenResult =
-  | { status: 'caught'; debuggee: Debuggee }
-  | { status: 'timeout' }
-  | { status: 'conflict'; message: string };
+  { status: 'caught'; debuggee: Debuggee } | { status: 'timeout' } | { status: 'conflict'; message: string };
 
 /**
  * Is another IDE (Eclipse, VS Code, another capture) already listening for this user? Returns
@@ -741,12 +739,7 @@ export function buildChildVariablesXml(parents: readonly string[]): string {
 // ─── Stateful session ──────────────────────────────────────────────
 
 export type DebugStepMethod =
-  | 'stepInto'
-  | 'stepOver'
-  | 'stepReturn'
-  | 'stepContinue'
-  | 'stepRunToLine'
-  | 'terminateDebuggee';
+  'stepInto' | 'stepOver' | 'stepReturn' | 'stepContinue' | 'stepRunToLine' | 'terminateDebuggee';
 
 export type DebugStepResult =
   | {
