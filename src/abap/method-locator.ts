@@ -17,8 +17,7 @@ export interface MethodImplementation {
 }
 
 export type MethodLocation =
-  | { found: true; name: string; startLine: number; endLine: number }
-  | { found: false; error: string };
+  { found: true; name: string; startLine: number; endLine: number } | { found: false; error: string };
 
 /**
  * The abaplint grammar for an SAP_BASIS release (`750`, `7.57`, `816`): additive versions up to
